@@ -73,7 +73,7 @@ services:
     ports:
       - "4983:4983"
     environment:
-      - DATABASE_URL=postgresql://admin:DBPASSWORD:5432/chess_platform?schema=public
+      - DATABASE_URL=postgresql://admin:DBPASSWORD@db:5432/chess_platform?schema=public
     depends_on:
       - db
     volumes:
