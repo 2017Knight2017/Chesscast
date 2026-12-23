@@ -4,8 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   transpilePackages: ["chess.js"],
   compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
-  }
+    removeConsole: process.env.NODE_ENV === "production",
+  },
 };
 
 export default nextConfig;

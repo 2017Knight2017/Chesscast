@@ -8,6 +8,6 @@ export const AUTH_COOKIE = "token";
  * browser, and this would hand the JWT back to client JS.
  */
 export async function authHeader(): Promise<Record<string, string>> {
-	const token = (await cookies()).get(AUTH_COOKIE)?.value;
-	return token ? { Authorization: `Bearer ${token}` } : {};
+  const token = (await cookies()).get(AUTH_COOKIE)?.value;
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }

@@ -1,18 +1,18 @@
-import { Controller, Get, Query, Logger } from '@nestjs/common';
-import { PlayersService } from './players.service';
+import { Controller, Get, Query, Logger } from "@nestjs/common";
+import { PlayersService } from "./players.service";
 
-@Controller('players')
+@Controller("players")
 export class PlayersController {
-	constructor(private readonly playersService: PlayersService) {
-		this.logger.log('constructor called');
-	}
+  constructor(private readonly playersService: PlayersService) {
+    this.logger.log("constructor called");
+  }
 
-	private readonly logger = new Logger(PlayersController.name);
+  private readonly logger = new Logger(PlayersController.name);
 
-	@Get('search')
-	async searchPlayers(@Query('name') name: string) {
-		this.logger.log('searchPlayers called');
-		if (!name || name.length < 2) return [];
-		return this.playersService.findByName(name);
-	}
+  @Get("search")
+  async searchPlayers(@Query("name") name: string) {
+    this.logger.log("searchPlayers called");
+    if (!name || name.length < 2) return [];
+    return this.playersService.findByName(name);
+  }
 }

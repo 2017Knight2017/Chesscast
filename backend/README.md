@@ -150,28 +150,28 @@ bun run lint
 
 ### Authentication (`/auth`)
 
-| Endpoint | Method | Description |
-|---|---|---|
-| `/auth/register` | POST | Register with email, username, password |
-| `/auth/login` | POST | Validate credentials, return JWT |
-| `/auth/profile` | GET | Get current user profile (requires JWT) |
+| Endpoint         | Method | Description                             |
+| ---------------- | ------ | --------------------------------------- |
+| `/auth/register` | POST   | Register with email, username, password |
+| `/auth/login`    | POST   | Validate credentials, return JWT        |
+| `/auth/profile`  | GET    | Get current user profile (requires JWT) |
 
 ### Match Management (`/matches`)
 
-| Endpoint | Method | Description |
-|---|---|---|
-| `/matches/create` | POST | Create broadcast (accepts PGN, archetypes, time control) |
-| `/matches/:id/start` | POST | Trigger match simulation start |
-| `/matches/:id/state` | GET | Get current FEN, clocks, move history |
-| `/matches/live` | GET | List all active broadcasts |
-| `/matches/planned` | GET | List upcoming matches |
+| Endpoint             | Method | Description                                              |
+| -------------------- | ------ | -------------------------------------------------------- |
+| `/matches/create`    | POST   | Create broadcast (accepts PGN, archetypes, time control) |
+| `/matches/:id/start` | POST   | Trigger match simulation start                           |
+| `/matches/:id/state` | GET    | Get current FEN, clocks, move history                    |
+| `/matches/live`      | GET    | List all active broadcasts                               |
+| `/matches/planned`   | GET    | List upcoming matches                                    |
 
 ### User Analysis (`/user-analysis`)
 
-| Endpoint | Method | Description |
-|---|---|---|
-| `/user-analysis/save` | POST | Persistently save a move tree branch |
-| `/user-analysis/:matchId/:userId` | GET | Retrieve a specific analysis session |
+| Endpoint                          | Method | Description                          |
+| --------------------------------- | ------ | ------------------------------------ |
+| `/user-analysis/save`             | POST   | Persistently save a move tree branch |
+| `/user-analysis/:matchId/:userId` | GET    | Retrieve a specific analysis session |
 
 ## 🔌 WebSocket Events
 
@@ -179,32 +179,32 @@ The backend uses Socket.IO for real-time communication. Events follow a naming c
 
 ### Client → Server
 
-| Event | Description |
-|---|---|
-| `join_match` | Subscribe to a match |
-| `sync_user_analysis` | Synchronize user's local move tree |
-| `user_started_analysis` | Notify user entered analysis mode |
+| Event                   | Description                        |
+| ----------------------- | ---------------------------------- |
+| `join_match`            | Subscribe to a match               |
+| `sync_user_analysis`    | Synchronize user's local move tree |
+| `user_started_analysis` | Notify user entered analysis mode  |
 
 ### Server → Client
 
-| Event | Description |
-|---|---|
-| `new_move` | Broadcast a move being played |
-| `viewer_count_update` | Update active viewer count |
-| `analysis_update` | Sync analysis state for observers |
-| `match_finished` | Simulation concluded |
+| Event                 | Description                       |
+| --------------------- | --------------------------------- |
+| `new_move`            | Broadcast a move being played     |
+| `viewer_count_update` | Update active viewer count        |
+| `analysis_update`     | Sync analysis state for observers |
+| `match_finished`      | Simulation concluded              |
 
 ## 🗃️ Database Schema
 
 Key tables managed via Drizzle ORM:
 
-| Table | Purpose |
-|---|---|
-| `users` | Core user data and credentials |
-| `players` | Registry of historical chess players and their archetypes |
-| `analysis` | Source of truth for a match (PGN, evaluations, times) |
-| `matches` | Live state of a broadcast (references `analysis.id`) |
-| `user_analysis` | JSONB representations of user-created move trees |
+| Table           | Purpose                                                   |
+| --------------- | --------------------------------------------------------- |
+| `users`         | Core user data and credentials                            |
+| `players`       | Registry of historical chess players and their archetypes |
+| `analysis`      | Source of truth for a match (PGN, evaluations, times)     |
+| `matches`       | Live state of a broadcast (references `analysis.id`)      |
+| `user_analysis` | JSONB representations of user-created move trees          |
 
 ## 🐳 Docker
 

@@ -131,12 +131,8 @@
           "name": "followed_broadcasts_user_id_users_id_fk",
           "tableFrom": "followed_broadcasts",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -144,12 +140,8 @@
           "name": "followed_broadcasts_match_id_matches_id_fk",
           "tableFrom": "followed_broadcasts",
           "tableTo": "matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -157,10 +149,7 @@
       "compositePrimaryKeys": {
         "followed_broadcasts_user_id_match_id_pk": {
           "name": "followed_broadcasts_user_id_match_id_pk",
-          "columns": [
-            "user_id",
-            "match_id"
-          ]
+          "columns": ["user_id", "match_id"]
         }
       },
       "uniqueConstraints": {},
@@ -304,12 +293,8 @@
           "name": "matches_id_analysis_id_fk",
           "tableFrom": "matches",
           "tableTo": "analysis",
-          "columnsFrom": [
-            "id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -317,12 +302,8 @@
           "name": "matches_author_users_username_fk",
           "tableFrom": "matches",
           "tableTo": "users",
-          "columnsFrom": [
-            "author"
-          ],
-          "columnsTo": [
-            "username"
-          ],
+          "columnsFrom": ["author"],
+          "columnsTo": ["username"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -330,12 +311,8 @@
           "name": "matches_white_player_players_name_fk",
           "tableFrom": "matches",
           "tableTo": "players",
-          "columnsFrom": [
-            "white_player"
-          ],
-          "columnsTo": [
-            "name"
-          ],
+          "columnsFrom": ["white_player"],
+          "columnsTo": ["name"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -343,12 +320,8 @@
           "name": "matches_black_player_players_name_fk",
           "tableFrom": "matches",
           "tableTo": "players",
-          "columnsFrom": [
-            "black_player"
-          ],
-          "columnsTo": [
-            "name"
-          ],
+          "columnsFrom": ["black_player"],
+          "columnsTo": ["name"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -382,12 +355,8 @@
           "name": "planned_broadcasts_user_id_users_id_fk",
           "tableFrom": "planned_broadcasts",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -395,12 +364,8 @@
           "name": "planned_broadcasts_match_id_matches_id_fk",
           "tableFrom": "planned_broadcasts",
           "tableTo": "matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -408,10 +373,7 @@
       "compositePrimaryKeys": {
         "planned_broadcasts_user_id_match_id_pk": {
           "name": "planned_broadcasts_user_id_match_id_pk",
-          "columns": [
-            "user_id",
-            "match_id"
-          ]
+          "columns": ["user_id", "match_id"]
         }
       },
       "uniqueConstraints": {},
@@ -465,9 +427,7 @@
         "players_name_unique": {
           "name": "players_name_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "name"
-          ]
+          "columns": ["name"]
         }
       },
       "policies": {},
@@ -516,12 +476,8 @@
           "name": "user_analysis_match_id_matches_id_fk",
           "tableFrom": "user_analysis",
           "tableTo": "matches",
-          "columnsFrom": [
-            "match_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["match_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -529,12 +485,8 @@
           "name": "user_analysis_user_id_users_id_fk",
           "tableFrom": "user_analysis",
           "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -544,10 +496,7 @@
         "unique_user_match_analysis": {
           "name": "unique_user_match_analysis",
           "nullsNotDistinct": false,
-          "columns": [
-            "match_id",
-            "user_id"
-          ]
+          "columns": ["match_id", "user_id"]
         }
       },
       "policies": {},
@@ -597,16 +546,12 @@
         "users_email_unique": {
           "name": "users_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         },
         "users_username_unique": {
           "name": "users_username_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "username"
-          ]
+          "columns": ["username"]
         }
       },
       "policies": {},
@@ -618,21 +563,12 @@
     "public.outcome": {
       "name": "outcome",
       "schema": "public",
-      "values": [
-        "1/2-1/2",
-        "1-0",
-        "0-1"
-      ]
+      "values": ["1/2-1/2", "1-0", "0-1"]
     },
     "public.status": {
       "name": "status",
       "schema": "public",
-      "values": [
-        "processing",
-        "waiting",
-        "in_progress",
-        "finished"
-      ]
+      "values": ["processing", "waiting", "in_progress", "finished"]
     }
   },
   "schemas": {},

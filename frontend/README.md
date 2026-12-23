@@ -137,16 +137,16 @@ bun run lint
 
 ## 📄 Pages
 
-| Route | Description |
-|---|---|
-| `/` | Home page — landing page with featured matches |
-| `/login` | User login form |
-| `/register` | User registration form |
-| `/new` | Create a new match (upload PGN, set time control) |
-| `/watch/[id]` | Watch a live or planned match broadcast |
-| `/all-matches` | Browse all matches (live, finished, planned) |
-| `/member/[username]` | User profile page with match history |
-| `/about` | About the platform |
+| Route                | Description                                       |
+| -------------------- | ------------------------------------------------- |
+| `/`                  | Home page — landing page with featured matches    |
+| `/login`             | User login form                                   |
+| `/register`          | User registration form                            |
+| `/new`               | Create a new match (upload PGN, set time control) |
+| `/watch/[id]`        | Watch a live or planned match broadcast           |
+| `/all-matches`       | Browse all matches (live, finished, planned)      |
+| `/member/[username]` | User profile page with match history              |
+| `/about`             | About the platform                                |
 
 ## 🔌 Real-Time Communication
 
@@ -154,12 +154,12 @@ The frontend connects to the backend via **Socket.IO** for real-time updates:
 
 ```typescript
 // Example: Connecting to a match
-import { useSocket } from '@/context/socket';
+import { useSocket } from "@/context/socket";
 
 const { socket } = useSocket();
-socket.emit('join_match', matchId);
+socket.emit("join_match", matchId);
 
-socket.on('new_move', (data) => {
+socket.on("new_move", (data) => {
   // Update board with new move
 });
 ```
@@ -168,18 +168,18 @@ socket.on('new_move', (data) => {
 
 The frontend emits events in **`camelCase`** (backend uses `snake_case`):
 
-| Event (Client → Server) | Description |
-|---|---|
-| `joinMatch` | Subscribe to a match |
-| `syncUserAnalysis` | Synchronize user's local move tree |
-| `userStartedAnalysis` | Notify user entered analysis mode |
+| Event (Client → Server) | Description                        |
+| ----------------------- | ---------------------------------- |
+| `joinMatch`             | Subscribe to a match               |
+| `syncUserAnalysis`      | Synchronize user's local move tree |
+| `userStartedAnalysis`   | Notify user entered analysis mode  |
 
-| Event (Server → Client) | Description |
-|---|---|
-| `newMove` | A move has been played |
-| `viewerCountUpdate` | Active viewer count changed |
-| `analysisUpdate` | Analysis state synced |
-| `matchFinished` | Simulation completed |
+| Event (Server → Client) | Description                 |
+| ----------------------- | --------------------------- |
+| `newMove`               | A move has been played      |
+| `viewerCountUpdate`     | Active viewer count changed |
+| `analysisUpdate`        | Analysis state synced       |
+| `matchFinished`         | Simulation completed        |
 
 ## ♟️ Chess Components
 

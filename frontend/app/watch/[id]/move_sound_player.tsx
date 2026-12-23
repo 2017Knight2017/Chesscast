@@ -5,219 +5,233 @@ import { useAnalysisState } from "@/context/analysis_context";
 import { Chess } from "chess.js";
 
 interface MoveSoundPlayerProps {
-	history: string[];
-	analysisTree?: Record<number, Array<{ m: string; s?: Array<any> }>>;
+  history: string[];
+  analysisTree?: Record<number, Array<{ m: string; s?: Array<any> }>>;
 }
 
-export function MoveSoundPlayer({ history, analysisTree }: MoveSoundPlayerProps) {
-	const { selectedMoveIndex, currentPath } = useAnalysisState();
+export function MoveSoundPlayer({
+  history,
+  analysisTree,
+}: MoveSoundPlayerProps) {
+  const { selectedMoveIndex, currentPath } = useAnalysisState();
 
-	const moveSoundRef = useRef<HTMLAudioElement | null>(null);
-	const captureSoundRef = useRef<HTMLAudioElement | null>(null);
-	const chessRef = useRef<Chess | null>(null);
-	const playedCountRef = useRef<number>(0);
-	const isFirstRun = useRef(true);
-	const prevSelectedIndexRef = useRef<number | null | undefined>(null);
+  const moveSoundRef = useRef<HTMLAudioElement | null>(null);
+  const captureSoundRef = useRef<HTMLAudioElement | null>(null);
+  const chessRef = useRef<Chess | null>(null);
+  const playedCountRef = useRef<number>(0);
+  const isFirstRun = useRef(true);
+  const prevSelectedIndexRef = useRef<number | null | undefined>(null);
 
-	const activeSoundsRef = useRef<HTMLAudioElement[]>([]);
-	const stopTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const activeSoundsRef = useRef<HTMLAudioElement[]>([]);
+  const stopTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-	useEffect(() => {
-		moveSoundRef.current = new Audio("/Move.ogg");
-		captureSoundRef.current = new Audio("/Capture.ogg");
-	}, []);
+  useEffect(() => {
+    moveSoundRef.current = new Audio("/Move.ogg");
+    captureSoundRef.current = new Audio("/Capture.ogg");
+  }, []);
 
-	const stopAllSounds = () => {
-		for (const audio of activeSoundsRef.current) {
-			audio.pause();
-			audio.currentTime = 0;
-		}
-		activeSoundsRef.current = [];
-	};
+  const stopAllSounds = () => {
+    for (const audio of activeSoundsRef.current) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    activeSoundsRef.current = [];
+  };
 
-	useEffect(() => {
-		const handleKeyDown = (e: KeyboardEvent) => {
-			if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
-				// Если нажали кнопку — отменяем запланированную остановку
-				if (stopTimerRef.current) {
-					clearTimeout(stopTimerRef.current);
-					stopTimerRef.current = null;
-				}
-			}
-		};
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+        // Если нажали кнопку — отменяем запланированную остановку
+        if (stopTimerRef.current) {
+          clearTimeout(stopTimerRef.current);
+          stopTimerRef.current = null;
+        }
+      }
+    };
 
-		const handleKeyUp = (e: KeyboardEvent) => {
-			if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
-				// Когда отпустили, планируем остановку через 100мс
-				if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
-				
-				stopTimerRef.current = setTimeout(() => {
-					stopAllSounds();
-					stopTimerRef.current = null;
-				}, 100);
-			}
-		};
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+        // Когда отпустили, планируем остановку через 100мс
+        if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
 
-		window.addEventListener("keydown", handleKeyDown);
-		window.addEventListener("keyup", handleKeyUp);
-		
-		return () => {
-			window.removeEventListener("keydown", handleKeyDown);
-			window.removeEventListener("keyup", handleKeyUp);
-			if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
-		};
-	}, []);
+        stopTimerRef.current = setTimeout(() => {
+          stopAllSounds();
+          stopTimerRef.current = null;
+        }, 100);
+      }
+    };
 
-	useLayoutEffect(() => {
-		const moveSound = moveSoundRef.current;
-		const captureSound = captureSoundRef.current;
-		if (!moveSound || !captureSound) return;
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
 
-		const playPolyphonicSound = (isCapture: boolean) => {
-			const baseAudio = isCapture ? captureSoundRef.current : moveSoundRef.current;
-			if (!baseAudio) return;
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+    };
+  }, []);
 
-			const audioClone = baseAudio.cloneNode(true) as HTMLAudioElement;
-			activeSoundsRef.current.push(audioClone);
-			
-			audioClone.addEventListener("ended", () => {
-				const idx = activeSoundsRef.current.indexOf(audioClone);
-				if (idx !== -1) activeSoundsRef.current.splice(idx, 1);
-			});
+  useLayoutEffect(() => {
+    const moveSound = moveSoundRef.current;
+    const captureSound = captureSoundRef.current;
+    if (!moveSound || !captureSound) return;
 
-			audioClone.play().catch(() => {});
-		};
+    const playPolyphonicSound = (isCapture: boolean) => {
+      const baseAudio = isCapture
+        ? captureSoundRef.current
+        : moveSoundRef.current;
+      if (!baseAudio) return;
 
-		const prevIndex = prevSelectedIndexRef.current;
-		prevSelectedIndexRef.current = selectedMoveIndex;
+      const audioClone = baseAudio.cloneNode(true) as HTMLAudioElement;
+      activeSoundsRef.current.push(audioClone);
 
-		if (isFirstRun.current) {
-			const chess = new Chess();
-			for (let i = 0; i < history.length; i++) {
-				try { chess.move(history[i]); } catch {}
-			}
-			chessRef.current = chess;
-			playedCountRef.current = history.length;
-			isFirstRun.current = false;
-			return;
-		}
+      audioClone.addEventListener("ended", () => {
+        const idx = activeSoundsRef.current.indexOf(audioClone);
+        if (idx !== -1) activeSoundsRef.current.splice(idx, 1);
+      });
 
-		if (
-			selectedMoveIndex === null &&
-			prevIndex !== null &&
-			prevIndex !== undefined &&
-			prevIndex !== -1
-		) {
-			const chess = new Chess();
-			for (let i = 0; i < history.length; i++) {
-				try { chess.move(history[i]); } catch {}
-			}
-			chessRef.current = chess;
-			playedCountRef.current = history.length;
-			return;
-		}
+      audioClone.play().catch(() => {});
+    };
 
-		if (selectedMoveIndex === null) {
-			const prevCount = playedCountRef.current;
-			const currCount = history.length;
+    const prevIndex = prevSelectedIndexRef.current;
+    prevSelectedIndexRef.current = selectedMoveIndex;
 
-			if (currCount <= prevCount) return;
+    if (isFirstRun.current) {
+      const chess = new Chess();
+      for (let i = 0; i < history.length; i++) {
+        try {
+          chess.move(history[i]);
+        } catch {}
+      }
+      chessRef.current = chess;
+      playedCountRef.current = history.length;
+      isFirstRun.current = false;
+      return;
+    }
 
-			let chess = chessRef.current;
-			if (!chess) {
-				chess = new Chess();
-				for (let i = 0; i < prevCount; i++) {
-					try { chess.move(history[i]); } catch {}
-				}
-			}
+    if (
+      selectedMoveIndex === null &&
+      prevIndex !== null &&
+      prevIndex !== undefined &&
+      prevIndex !== -1
+    ) {
+      const chess = new Chess();
+      for (let i = 0; i < history.length; i++) {
+        try {
+          chess.move(history[i]);
+        } catch {}
+      }
+      chessRef.current = chess;
+      playedCountRef.current = history.length;
+      return;
+    }
 
-			let playedNew = false;
-			let lastWasCapture = false;
+    if (selectedMoveIndex === null) {
+      const prevCount = playedCountRef.current;
+      const currCount = history.length;
 
-			for (let i = prevCount; i < currCount; i++) {
-				try {
-					const move = chess.move(history[i]);
-					lastWasCapture = !!(move && move.captured);
-					playedNew = true;
-				} catch {
-					break;
-				}
-			}
+      if (currCount <= prevCount) return;
 
-			if (playedNew) playPolyphonicSound(lastWasCapture);
+      let chess = chessRef.current;
+      if (!chess) {
+        chess = new Chess();
+        for (let i = 0; i < prevCount; i++) {
+          try {
+            chess.move(history[i]);
+          } catch {}
+        }
+      }
 
-			chessRef.current = chess;
-			playedCountRef.current = currCount;
-			return;
-		}
+      let playedNew = false;
+      let lastWasCapture = false;
 
-		if (selectedMoveIndex === undefined || selectedMoveIndex === -1) {
-			chessRef.current = new Chess();
-			playedCountRef.current = 0;
-			return;
-		}
+      for (let i = prevCount; i < currCount; i++) {
+        try {
+          const move = chess.move(history[i]);
+          lastWasCapture = !!(move && move.captured);
+          playedNew = true;
+        } catch {
+          break;
+        }
+      }
 
-		// #2: Analysis Mode
-		const idx = selectedMoveIndex;
+      if (playedNew) playPolyphonicSound(lastWasCapture);
 
-		const moves: string[] = [];
-		if (idx >= 0) {
-			for (let i = 0; i <= idx && i < history.length; i++) {
-				moves.push(history[i]);
-			}
-		}
-		if (analysisTree && analysisTree[idx] && currentPath.length > 0) {
-			let level = analysisTree[idx];
-			for (const pIdx of currentPath) {
-				if (level && level[pIdx]) {
-					moves.push(level[pIdx].m);
-					level = level[pIdx].s || [];
-				} else break;
-			}
-		}
+      chessRef.current = chess;
+      playedCountRef.current = currCount;
+      return;
+    }
 
-		const prevCount = playedCountRef.current;
-		const currCount = moves.length;
+    if (selectedMoveIndex === undefined || selectedMoveIndex === -1) {
+      chessRef.current = new Chess();
+      playedCountRef.current = 0;
+      return;
+    }
 
-		if (currCount <= prevCount) {
-			if (currCount < prevCount) {
-				const chess = new Chess();
-				for (let i = 0; i < currCount; i++) {
-					try { chess.move(moves[i]); } catch {}
-				}
-				chessRef.current = chess;
-				playedCountRef.current = currCount;
-			}
-			return;
-		}
+    // #2: Analysis Mode
+    const idx = selectedMoveIndex;
 
-		let chess = chessRef.current;
-		if (!chess) {
-			chess = new Chess();
-			for (let i = 0; i < prevCount && i < moves.length; i++) {
-				try { chess.move(moves[i]); } catch {}
-			}
-		}
+    const moves: string[] = [];
+    if (idx >= 0) {
+      for (let i = 0; i <= idx && i < history.length; i++) {
+        moves.push(history[i]);
+      }
+    }
+    if (analysisTree && analysisTree[idx] && currentPath.length > 0) {
+      let level = analysisTree[idx];
+      for (const pIdx of currentPath) {
+        if (level && level[pIdx]) {
+          moves.push(level[pIdx].m);
+          level = level[pIdx].s || [];
+        } else break;
+      }
+    }
 
-		let playedNew = false;
-		let lastWasCapture = false;
+    const prevCount = playedCountRef.current;
+    const currCount = moves.length;
 
-		for (let i = prevCount; i < currCount; i++) {
-			try {
-				const move = chess.move(moves[i]);
-				lastWasCapture = !!(move && move.captured);
-				playedNew = true;
-			} catch {
-				break;
-			}
-		}
+    if (currCount <= prevCount) {
+      if (currCount < prevCount) {
+        const chess = new Chess();
+        for (let i = 0; i < currCount; i++) {
+          try {
+            chess.move(moves[i]);
+          } catch {}
+        }
+        chessRef.current = chess;
+        playedCountRef.current = currCount;
+      }
+      return;
+    }
 
-		if (playedNew) playPolyphonicSound(lastWasCapture);
+    let chess = chessRef.current;
+    if (!chess) {
+      chess = new Chess();
+      for (let i = 0; i < prevCount && i < moves.length; i++) {
+        try {
+          chess.move(moves[i]);
+        } catch {}
+      }
+    }
 
-		chessRef.current = chess;
-		playedCountRef.current = currCount;
+    let playedNew = false;
+    let lastWasCapture = false;
 
-	}, [selectedMoveIndex, currentPath, history, analysisTree]);
+    for (let i = prevCount; i < currCount; i++) {
+      try {
+        const move = chess.move(moves[i]);
+        lastWasCapture = !!(move && move.captured);
+        playedNew = true;
+      } catch {
+        break;
+      }
+    }
 
-	return null;
+    if (playedNew) playPolyphonicSound(lastWasCapture);
+
+    chessRef.current = chess;
+    playedCountRef.current = currCount;
+  }, [selectedMoveIndex, currentPath, history, analysisTree]);
+
+  return null;
 }
