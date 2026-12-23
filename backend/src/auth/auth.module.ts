@@ -4,6 +4,7 @@ import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
+import { requireEnv } from '../common/env';
 import { DrizzleModule } from '../drizzle/drizzle.module';
 
 @Module({
@@ -11,7 +12,7 @@ import { DrizzleModule } from '../drizzle/drizzle.module';
 		PassportModule,
 		DrizzleModule,
 		JwtModule.register({
-			secret: process.env.JWTKEY || 'default_secret_key',
+			secret: requireEnv('JWTKEY'),
 			signOptions: { expiresIn: '1d' },
 		}),
 	],

@@ -3,6 +3,7 @@
 import { useState, SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use_auth";
+import { authenticateAction } from "@/actions/auth_actions";
 
 export function LoginForm({ isRegister }: { isRegister: boolean }) {
 	const [email, setEmail] = useState("");
@@ -27,48 +28,23 @@ export function LoginForm({ isRegister }: { isRegister: boolean }) {
 			return;
 		}
 
-		const endpoint = isRegister ? "/auth/register" : "/auth/login";
-		const apiUrl =
-			process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3001";
-
 		try {
-			const url = `${apiUrl}${endpoint}`;
-			const response = await fetch(url, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify(
-					isRegister
-						? { email, username, password }
-						: { username, password },
-				),
-			});
+			const result = await authenticateAction(
+				isRegister ? "register" : "login",
+				isRegister ? { email, username, password } : { username, password },
+			);
 
-			const data = await response.json();
-			if (!response.ok) {
-				setError(data.message);
+			if (!result.success || !result.user) {
+				setError(result.message ?? "Authentication failed");
 				return;
 			}
 
-			if (data.access_token) {
-				localStorage.setItem("token", data.access_token);
-				document.cookie = `token=${data.access_token}; path=/; max-age=86400; SameSite=Lax`;
+			await refetch();
 
-				if (data.user) {
-					localStorage.setItem("user", JSON.stringify(data.user));
-				}
-
-				await refetch();
-
-				router.push(
-					"/member/" + encodeURIComponent(data.user.username),
-				);
-				router.refresh();
-			}
+			router.push("/member/" + encodeURIComponent(result.user.username));
+			router.refresh();
 		} catch (err) {
-			// @ts-expect-error Type error is impossible here
-			setError(err.message);
+			setError(err instanceof Error ? err.message : "Authentication failed");
 		} finally {
 			setIsLoading(false);
 		}

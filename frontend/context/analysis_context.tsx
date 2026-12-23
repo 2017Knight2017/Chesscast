@@ -79,7 +79,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
 	);
 
 	const socket = useSocket();
-	const { user, token } = useAuth();
+	const { user } = useAuth();
 	const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 	const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -155,12 +155,12 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
 
 	const saveDraft = useCallback(async (currentMatchId: string) => {
 		try {
-			if (!token) return;
-			await saveAnalysisDraftAction(currentMatchId, token);
+			if (!user) return;
+			await saveAnalysisDraftAction(currentMatchId);
 		} catch (error) {
 			console.error("Failed to save analysis draft:", error);
 		}
-	}, [token]);
+	}, [user]);
 
 	useEffect(() => {
 		if (isAnalysisMode && matchId && inspectedUserId === null) {
@@ -270,25 +270,25 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
 	const saveAnalysis = useCallback(
 		async (currentMatchId: string) => {
 			try {
-				await saveAnalysisAction(currentMatchId, analysisTree, token);
+				await saveAnalysisAction(currentMatchId, analysisTree);
 				resetAnalysis();
 			} catch (error) {
 				console.error("Failed to save analysis:", error);
 			}
 		},
-		[analysisTree, resetAnalysis, token],
+		[analysisTree, resetAnalysis],
 	);
 
 	const discardAnalysis = useCallback(
 		async (currentMatchId: string) => {
 			try {
-				await discardAnalysisAction(currentMatchId, token);
+				await discardAnalysisAction(currentMatchId);
 				resetAnalysis();
 			} catch (error) {
 				console.error("Failed to discard analysis:", error);
 			}
 		},
-		[resetAnalysis, token],
+		[resetAnalysis],
 	);
 
 	const checkExistingAnalysis = useCallback(

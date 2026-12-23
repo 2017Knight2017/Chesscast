@@ -1,4 +1,10 @@
-import { Injectable, Inject, Logger, BadRequestException } from '@nestjs/common';
+import {
+	Injectable,
+	Inject,
+	Logger,
+	BadRequestException,
+	NotFoundException,
+} from '@nestjs/common';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, desc, and, ne, count } from 'drizzle-orm';
 import { Queue } from 'bullmq';
@@ -173,7 +179,7 @@ export class MatchesService {
 		});
 
 		if (!user) {
-			throw new Error('User not found');
+			throw new NotFoundException('User not found');
 		}
 
 		const categoryStatusMap = {

@@ -90,12 +90,25 @@ func loadArchetypes(path string) {
 	if err != nil {
 		logger.Fatalf("Failed to parse archetypes: %v", err)
 	}
+	if err := validateArchetypes(archetypesCache); err != nil {
+		logger.Fatalf("Invalid archetypes: %v", err)
+	}
 	logger.Printf("Archetypes loaded successfully (total: %d)", len(archetypesCache))
+}
+
+// validateArchetypes makes sure every archetype has the three weights getBias reads.
+func validateArchetypes(m map[string]Archetype) error {
+	for name, a := range m {
+		if len(a.Weights) < 3 {
+			return fmt.Errorf("archetype %q has %d weights, need 3", name, len(a.Weights))
+		}
+	}
+	return nil
 }
 
 func getBias(name string) Bias {
 	arch, ok := archetypesCache[name]
-	if !ok {
+	if !ok || len(arch.Weights) < 3 {
 		return Bias{K: 1.0, W1: 1.0, W2: 1.0, W3: 1.0, Sigma: 0.5}
 	}
 	return Bias{
@@ -386,6 +399,9 @@ type LongLivedEngine struct {
 }
 
 func NewLongLivedEngine(ctx context.Context, path string) (*LongLivedEngine, error) {
+	if path == "" {
+		return nil, fmt.Errorf("STOCKFISH_PATH is empty: set it to the Stockfish binary (e.g. /usr/games/stockfish)")
+	}
 	logger.Printf("Creating engine: %s", path)
 	cmd := exec.CommandContext(ctx, path)
 
@@ -603,17 +619,38 @@ func reportAnalysis(matchID string, evaluations []int, timesRemaining []int, not
 		return
 	}
 
-	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Post(url, "application/json", bytes.NewBuffer(data))
-	if err != nil {
-		logger.Printf("Failed to communicate with backend: %v", err)
-		return
+	secret := os.Getenv("WORKER_SECRET")
+	if secret == "" {
+		logger.Printf("WORKER_SECRET is empty: the backend will reject this report")
 	}
-	defer resp.Body.Close()
 
-	if resp.StatusCode >= 400 {
-		logger.Printf("Backend returned error: %s", resp.Status)
-	} else {
-		logger.Printf("Report sent successfully! (%d half-moves processed)", len(evaluations))
+	client := &http.Client{Timeout: 10 * time.Second}
+	// A lost report leaves the match stuck in "processing", so retry transient failures.
+	for attempt := 1; attempt <= 3; attempt++ {
+		req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(data))
+		if err != nil {
+			logger.Printf("Failed to build request: %v", err)
+			return
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Worker-Secret", secret)
+
+		resp, err := client.Do(req)
+		if err == nil {
+			status := resp.StatusCode
+			resp.Body.Close()
+			if status < 400 {
+				logger.Printf("Report sent successfully! (%d half-moves processed)", len(evaluations))
+				return
+			}
+			logger.Printf("Backend returned error: %d (attempt %d/3)", status, attempt)
+			if status < 500 {
+				return // 4xx will not fix itself
+			}
+		} else {
+			logger.Printf("Failed to communicate with backend: %v (attempt %d/3)", err, attempt)
+		}
+		time.Sleep(time.Duration(attempt) * 2 * time.Second)
 	}
+	logger.Printf("Giving up on report for match %s", matchID)
 }

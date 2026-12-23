@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { PlayersModule } from './players/players.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { UserAnalysisModule } from './user_analysis/user_analysis.module';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
 	imports: [
@@ -19,6 +20,7 @@ import { UserAnalysisModule } from './user_analysis/user_analysis.module';
 				port: 6379,
 			},
 		}),
+		ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
 		MatchesModule,
 		DrizzleModule,
 		AuthModule,

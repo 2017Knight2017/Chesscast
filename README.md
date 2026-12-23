@@ -45,7 +45,7 @@ The platform is built as a **microservices architecture** with the following com
 |---|---|---|
 | **Backend** | NestJS 11 + Bun | Central API, JWT authentication, WebSocket gateway, and job coordination |
 | **Frontend** | Next.js 16 (React 19) | Interactive UI for watching broadcasts and performing analysis |
-| **Go Worker** | Go 1.25 + Stockfish | High-performance chess engine analysis and move simulation service |
+| **Go Worker** | Go 1.25+ + Stockfish | High-performance chess engine analysis and move simulation service |
 | **Database** | PostgreSQL 17 | Persistent storage for users, matches, players, and analysis |
 | **Cache / Queue** | Redis 7 | BullMQ queues, caching, and Socket.IO adapter |
 
@@ -61,15 +61,21 @@ The platform is built as a **microservices architecture** with the following com
 
 ### 🐳 Running with Docker (Easiest)
 
-All environment variables, keys, and database configurations are already pre-configured inside `docker-compose.yml`.
+Database settings are pre-configured inside `docker-compose.yml` (demo credentials, for local use only). The two secrets are not: the backend and the worker refuse to start without them.
 
 ```bash
 # Clone the repository
-git clone <repository-url>
-cd chess_tournaments
+git clone https://github.com/2017Knight2017/Chesscast.git
+cd Chesscast
+
+# Create .env with fresh secrets (never commit it)
+cp .env.example .env
+sed -i.bak "s/^JWTKEY=.*/JWTKEY=$(openssl rand -hex 32)/; s/^WORKER_SECRET=.*/WORKER_SECRET=$(openssl rand -hex 32)/" .env && rm .env.bak
+
+# Optional: put GEMINI_KEY=... into .env for AI archetype generation
 
 # Start all services (Database, Redis, Backend, Frontend, Worker, Nginx)
-docker compose up -d
+docker compose up -d --build
 
 # Access the application on http://localhost
 
@@ -115,10 +121,27 @@ Ensure Stockfish is installed on your machine (`brew install stockfish` or `sudo
 
 ```bash
 cd worker_go
-# Don't forget to set your STOCKFISH_PATH in .env or docker-compose.yml
+# Set STOCKFISH_PATH and WORKER_SECRET in worker_go/.env (WORKER_SECRET must match the backend's)
 go run main.go worker.go
 
 ```
+
+## 🔐 Security notes
+
+- Internal endpoint `POST /matches/:id/report` accepts only requests with the `X-Worker-Secret` header; `POST /matches/:id/start` requires the match author's JWT.
+- `JWTKEY` and `WORKER_SECRET` have no defaults: the services fail fast when they are missing.
+- The JWT is kept in an `httpOnly` cookie (set `COOKIE_SECURE=true` for the frontend when serving over HTTPS) and is never exposed to browser JavaScript.
+- CORS and Socket.IO accept only origins listed in `CORS_ORIGINS`. Auth endpoints are rate-limited, request bodies are validated and size-limited.
+- PostgreSQL and Redis are not published on the host.
+- `docker-compose.yml` still uses demo database credentials (`DBPASSWORD`); change them before any real deployment, and put the site behind TLS.
+
+## ⚠️ Known limitations
+
+- The Go worker reads the BullMQ list directly instead of using a BullMQ-compatible client, so the retry and backoff options set by the backend are not applied to analysis jobs (the worker retries only the final report to the backend and deletes finished job records).
+- The auth rate limit relies on `X-Forwarded-For`; the backend port is published in compose, so a client talking to it directly could spoof the header. Do not publish port 3001 in production.
+- Redis has no password (it is reachable only inside the compose network).
+- The frontend container runs the Next.js dev server.
+- Test coverage is small: unit tests cover the worker's helpers, request validation and the worker guard; the timing model itself is not yet covered.
 
 ## 📁 Project Structure
 
@@ -129,7 +152,6 @@ go run main.go worker.go
 ├── worker_go/         # Golang Simulation Engine
 ├── nginx/             # Reverse Proxy configuration
 ├── DOCUMENTATION.md   # Comprehensive technical documentation
-├── QWEN.md            # Qwen Code project context and conventions
 └── README.md          # This file
 ```
 

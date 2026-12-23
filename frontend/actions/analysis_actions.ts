@@ -1,17 +1,17 @@
 "use server";
 
 import { MoveTreeNode } from "@/types/types";
+import { authHeader } from "@/lib/server_auth";
 
 export async function saveAnalysisAction(
 	matchId: string,
 	analysisTree: Record<number, MoveTreeNode[]>,
-	token: string | null,
 ) {
 	const res = await fetch(`${process.env.NEST_API_URL}/user-analysis/save`, {
 		method: "POST",
 		headers: {
 			"Content-Type": "application/json",
-			...(token ? { Authorization: `Bearer ${token}` } : {}),
+			...(await authHeader()),
 		},
 		body: JSON.stringify({ matchId, data: analysisTree }),
 	});
@@ -22,7 +22,6 @@ export async function saveAnalysisAction(
 
 export async function saveAnalysisDraftAction(
 	matchId: string,
-	token: string | null,
 ) {
 	const res = await fetch(
 		`${process.env.NEST_API_URL}/user-analysis/save-draft`,
@@ -30,7 +29,7 @@ export async function saveAnalysisDraftAction(
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
-				...(token ? { Authorization: `Bearer ${token}` } : {}),
+				...(await authHeader()),
 			},
 			body: JSON.stringify({ matchId }),
 		},
@@ -42,7 +41,6 @@ export async function saveAnalysisDraftAction(
 
 export async function discardAnalysisAction(
 	matchId: string,
-	token: string | null,
 ) {
 	const res = await fetch(
 		`${process.env.NEST_API_URL}/user-analysis/discard`,
@@ -50,7 +48,7 @@ export async function discardAnalysisAction(
 			method: "DELETE",
 			headers: {
 				"Content-Type": "application/json",
-				...(token ? { Authorization: `Bearer ${token}` } : {}),
+				...(await authHeader()),
 			},
 			body: JSON.stringify({ matchId }),
 		},

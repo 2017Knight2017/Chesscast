@@ -6,10 +6,10 @@ import { ExitButton } from "./exit_button";
 
 interface BurgerMenuProps {
 	username: string | null;
-	token: string | undefined;
+	isLoggedIn: boolean;
 }
 
-export function BurgerMenu({ username, token }: BurgerMenuProps) {
+export function BurgerMenu({ username, isLoggedIn }: BurgerMenuProps) {
 	const [isOpen, setIsOpen] = useState(false);
 
 	const toggleMenu = () => setIsOpen(!isOpen);
@@ -107,7 +107,7 @@ export function BurgerMenu({ username, token }: BurgerMenuProps) {
 							</>
 						)}
 
-						{token && (
+						{isLoggedIn && (
 							<div className="mt-2 pt-4 border-t border-[#3e2b1d1a] w-full flex justify-end">
 								<ExitButton />
 							</div>

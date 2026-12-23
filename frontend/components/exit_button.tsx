@@ -12,9 +12,9 @@ export function ExitButton({ className }: ExitButtonProps) {
 	const router = useRouter();
 	const { logout } = useAuth();
 
-	const handleLogout = () => {
+	const handleLogout = async () => {
 		console.log("[exit_button.tsx:handleLogout]");
-		logout();
+		await logout();
 		router.push("/");
 		router.refresh();
 	};

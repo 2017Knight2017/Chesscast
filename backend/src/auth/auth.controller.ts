@@ -10,17 +10,8 @@ import {
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { Request } from 'express';
-
-interface RegisterData {
-	email: string;
-	username: string;
-	password: string;
-}
-
-interface LoginData {
-	username: string;
-	password: string;
-}
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { LoginDto, RegisterDto } from './auth.dto';
 
 interface ProfileResponse {
 	id: number;
@@ -29,11 +20,14 @@ interface ProfileResponse {
 }
 
 @Controller('auth')
+@UseGuards(ThrottlerGuard)
 export class AuthController {
 	constructor(private authService: AuthService) {}
 
+	// 10 attempts per minute per IP
+	@Throttle({ default: { limit: 10, ttl: 60_000 } })
 	@Post('register')
-	async register(@Body() body: RegisterData) {
+	async register(@Body() body: RegisterDto) {
 		return this.authService.register(
 			body.email,
 			body.username,
@@ -41,8 +35,9 @@ export class AuthController {
 		);
 	}
 
+	@Throttle({ default: { limit: 10, ttl: 60_000 } })
 	@Post('login')
-	async login(@Body() body: LoginData) {
+	async login(@Body() body: LoginDto) {
 		const user = await this.authService.validateUser(
 			body.username,
 			body.password,

@@ -112,7 +112,7 @@ export default async function RootLayout({
 						</nav>
 
 						<div className="ml-auto flex items-center gap-4">
-							<BurgerMenu username={username} token={token} />
+							<BurgerMenu username={username} isLoggedIn={!!token} />
 							<div className="hidden md:block">
 								{token && <ExitButton />}
 							</div>

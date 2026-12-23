@@ -8,6 +8,7 @@ import { useFollowMatch } from "@/hooks/use_follow_match";
 import { useAuth } from "@/hooks/use_auth";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { deleteMatchAction } from "@/actions/auth_actions";
 
 export const LiveCard = ({
 	match,
@@ -18,7 +19,7 @@ export const LiveCard = ({
 }) => {
 	console.log("[live_card.tsx:LiveCard]", { matchId: match.id, viewerCount });
 	const { isProcessing } = useProcessing(match);
-	const { isAuthenticated, user, token } = useAuth();
+	const { isAuthenticated, user } = useAuth();
 	const router = useRouter();
 	const [isDeleting, setIsDeleting] = useState(false);
 
@@ -39,18 +40,7 @@ export const LiveCard = ({
 		setIsDeleting(true);
 
 		try {
-			const API_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "";
-
-			const res = await fetch(`${API_URL}/matches/${match.id}`, {
-				method: "DELETE",
-				headers: {
-					Authorization: `Bearer ${token}`,
-				},
-			});
-
-			if (!res.ok) {
-				throw new Error(`Failed to delete match ${res.status}`);
-			}
+			await deleteMatchAction(match.id);
 
 			router.refresh();
 		} catch (error) {

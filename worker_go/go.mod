@@ -1,6 +1,6 @@
 module worker
 
-go 1.25.0
+go 1.28rc1
 
 require github.com/notnil/chess v1.10.0
 

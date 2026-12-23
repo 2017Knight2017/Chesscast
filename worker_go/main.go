@@ -16,6 +16,12 @@ import (
 
 func main() {
 	redisAddr := os.Getenv("REDIS_URL")
+	if os.Getenv("STOCKFISH_PATH") == "" {
+		log.Fatal("[MAIN] STOCKFISH_PATH is not set: the worker cannot analyse games without Stockfish")
+	}
+	if os.Getenv("WORKER_SECRET") == "" {
+		log.Fatal("[MAIN] WORKER_SECRET is not set: the backend would reject every report")
+	}
 	queueName := "analysis"
 
 	rdb := redis.NewClient(&redis.Options{
@@ -107,6 +113,10 @@ func main() {
 					<-sem
 					wg.Done()
 				}()
+
+				// The worker is the only consumer of this queue, so drop the job hash
+				// afterwards; otherwise finished jobs pile up in Redis forever.
+				defer rdb.Del(context.Background(), jobKey)
 
 				err := ProcessGame(
 					ctx,

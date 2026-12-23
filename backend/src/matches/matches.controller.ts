@@ -12,6 +12,9 @@ import {
 	Request,
 	Logger,
 	Delete,
+	BadRequestException,
+	ForbiddenException,
+	NotFoundException,
 } from '@nestjs/common';
 import { MatchesService } from './matches.service';
 import { FollowService } from './follow.service';
@@ -21,6 +24,9 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DrizzleAsyncProvider } from 'src/drizzle/drizzle.provider';
 import * as sc from '../schema';
 import { LifecycleService } from './lifecycle.service';
+import { CreateMatchDto, WorkerReportDto } from './matches.dto';
+import { WorkerSecretGuard } from 'src/auth/worker-secret.guard';
+import { eq } from 'drizzle-orm';
 
 interface userRequest extends Request {
 	user: {
@@ -47,23 +53,9 @@ export class MatchesController {
 	@HttpCode(HttpStatus.CREATED)
 	async createBroadcast(
 		@Request() req: userRequest,
-		@Body()
-		body: {
-			pgn: string;
-			archetypes: [string, string];
-			whitePlayer: string;
-			blackPlayer: string;
-			title: string;
-			scheduledAt: string;
-			timeControl: number;
-			timeIncrement: number;
-			controlMove?: number;
-			bonusTimeMin?: number;
-			nextControlMoveAfter?: number;
-			newTimeIncrement?: number;
-		},
+		@Body() body: CreateMatchDto,
 	) {
-		this.logger.log('createBroadcast called', JSON.stringify(body));
+		this.logger.log(`createBroadcast called by user ${req.user.id}`);
 		if (body.nextControlMoveAfter) {
 			return this.matchesService.createBroadcast(
 				req.user.id,
@@ -119,15 +111,10 @@ export class MatchesController {
 	}
 
 	@Post(':id/report')
+	@UseGuards(WorkerSecretGuard)
 	async handleWorkerReport(
 		@Param('id') id: string,
-		@Body()
-		data: {
-			evaluations: number[];
-			timeRemaining: number[];
-			notation: string[];
-			outcome: '1/2-1/2' | '1-0' | '0-1';
-		},
+		@Body() data: WorkerReportDto,
 	) {
 		this.logger.log('handleWorkerReport called');
 		return await this.lifecycleService.handleWorkerReport(
@@ -140,8 +127,15 @@ export class MatchesController {
 	}
 
 	@Post(':id/start')
-	async startBroadcast(@Param('id') id: string) {
+	@UseGuards(JwtAuthGuard)
+	async startBroadcast(@Param('id') id: string, @Request() req: userRequest) {
 		this.logger.log('startBroadcast called');
+		const match = await this.db.query.matches.findFirst({
+			where: eq(sc.matches.id, id),
+		});
+		if (!match) throw new NotFoundException('Match not found');
+		if (match.author !== req.user.username)
+			throw new ForbiddenException('Only the author can start a broadcast');
 		return await this.lifecycleService.startBroadcast(id);
 	}
 
@@ -161,7 +155,9 @@ export class MatchesController {
 		this.logger.log('getUserAllMatches called');
 
 		if (!category || !['live', 'planned', 'finished'].includes(category)) {
-			throw new Error('Invalid category. Must be one of: live, planned, finished');
+			throw new BadRequestException(
+				'Invalid category. Must be one of: live, planned, finished',
+			);
 		}
 
 		const pageNum = page ? parseInt(page, 10) : 1;

@@ -21,14 +21,14 @@ export class AuthService {
 
 	async register(email: string, username: string, pass: string) {
 		const existing = await this.db
-			.select()
+			.select({ email: sc.users.email, username: sc.users.username })
 			.from(sc.users)
 			.where(
 				or(eq(sc.users.email, email), eq(sc.users.username, username)),
 			)
 			.limit(1);
 		if (existing.length > 0)
-			throw new BadRequestException('Email уже занят');
+			throw new BadRequestException('Username or email is already taken');
 
 		const hashedPassword = await bcrypt.hash(pass, 10);
 

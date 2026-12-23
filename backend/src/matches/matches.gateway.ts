@@ -8,10 +8,9 @@ import {
 	OnGatewayDisconnect,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
 import { RedisService } from 'src/redis/redis.service';
 import { Logger } from '@nestjs/common';
+import { allowedOrigins } from '../common/env';
 
 interface SocketData {
 	matchId?: string;
@@ -19,14 +18,13 @@ interface SocketData {
 	username?: string;
 }
 
-@WebSocketGateway({ cors: { origin: '*' } })
+@WebSocketGateway({ cors: { origin: allowedOrigins(), credentials: true } })
 export class MatchesGateway
 	implements OnGatewayConnection, OnGatewayDisconnect
 {
 	@WebSocketServer() server!: Server;
 
 	constructor(
-		@InjectQueue('timer') private readonly timerQueue: Queue,
 		private readonly redisService: RedisService,
 	) {
 		this.logger.log('constructor called');
@@ -88,16 +86,6 @@ export class MatchesGateway
 		this.server
 			.to(`counter:${data.matchId}`)
 			.emit('viewer_count_update', { matchId: data.matchId, ...counts });
-	}
-
-	@SubscribeMessage('startBroadcast')
-	async handleStart(@MessageBody() data: { matchId: string }) {
-		this.logger.log('handleStart called');
-		await this.timerQueue.add(
-			'nextStep',
-			{ matchId: data.matchId, moveIndex: 0 },
-			{ jobId: `timer_${data.matchId}` },
-		); 
 	}
 
 	@SubscribeMessage('leaveMatch')

@@ -1,7 +1,7 @@
 "use server";
 
 import { CreateMatchData } from "@/types/types";
-import { cookies } from "next/headers";
+import { authHeader } from "@/lib/server_auth";
 
 export interface StartMatchResponse {
 	success: boolean;
@@ -25,10 +25,9 @@ export async function createMatchAction({
 	newTimeIncrement,
 	scheduledAt,
 }: CreateMatchData): Promise<StartMatchResponse> {
-	const cookieStore = await cookies();
-	const token = cookieStore.get("token")?.value;
+	const auth = await authHeader();
 
-	if (!token) {
+	if (!auth.Authorization) {
 		return { success: false, message: "Authorization is required" };
 	}
 
@@ -82,7 +81,7 @@ export async function createMatchAction({
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
-				Authorization: `Bearer ${token}`,
+				...auth,
 			},
 			body: queryBody,
 			cache: "no-store",
@@ -116,5 +115,6 @@ export async function launchMatchAction(matchId: string) {
 	console.log("[match_actions.ts:launchMatchAction]", { matchId });
 	await fetch(`${process.env.NEST_API_URL}/matches/${matchId}/start`, {
 		method: "POST",
+		headers: await authHeader(),
 	});
 }

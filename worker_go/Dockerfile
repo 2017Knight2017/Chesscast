@@ -1,4 +1,4 @@
-FROM golang:1.26-alpine AS builder
+FROM golang:1.28-rc-alpine AS builder
 
 RUN apk add --no-cache git
 
@@ -12,7 +12,7 @@ COPY . .
 
 RUN CGO_ENABLED=0 GOOS=linux go build -o chess_worker .
 
-FROM debian:bullseye-slim
+FROM debian:12-slim
 
 RUN apt-get update && apt-get install -y \
     stockfish \
