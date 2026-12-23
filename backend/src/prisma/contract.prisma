@@ -1,0 +1,129 @@
+// use prisma-8
+// Contract inferred from the live database schema. Edit as needed, then run `prisma contract emit`.
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
+namespace public {
+  model Analysis {
+    id                  Uuid                                       @id(map: "analysis_pkey") @default(sql`gen_random_uuid()`)
+    pgn                 String
+    timesRemaining      Int?[]                                     @default([]) @map("times_remaining")
+    evaluations         Int?[]                                     @default([])
+    notation            String?[]                                  @default([])
+    outcome             pg.enum(Outcome)                           @default("1/2-1/2")
+    increment           Int                                        @default(0)
+    controlMove         Int                                        @default(0) @map("control_move")
+    bonusTimeMin        Int                                        @default(30) @map("bonus_time_min")
+    newIncrement        Int                                        @default(0) @map("new_increment")
+    newControlMoveEvery Int                                        @default(0) @map("new_control_move_every")
+    timeControl         Int                                        @default(600) @map("time_control")
+    createdAt           DateTime(storage: timestamp, precision: 6) @default(now()) @map("created_at")
+    match               Match?
+
+    @@map("analysis")
+  }
+
+  model Player {
+    id             Int                                   @id(map: "players_pkey") @default(autoincrement())
+    name           String(storage: varchar, length: 255) @unique(map: "players_name_unique")
+    archetype      String?
+    blackMatches   Match[]                             @relation(name: "matches_black_player_players_name_fk")
+    whiteMatches   Match[]                             @relation(name: "matches_white_player_players_name_fk")
+
+    @@index([name], map: "name_idx")
+    @@map("players")
+  }
+
+  model User {
+    id                 Int                                        @id(map: "users_pkey") @default(autoincrement())
+    email              String(storage: varchar, length: 32)       @unique(map: "users_email_unique")
+    username           String(storage: varchar, length: 32)       @unique(map: "users_username_unique")
+    password           String
+    createdAt          DateTime(storage: timestamp, precision: 6) @default(now()) @map("created_at")
+    followedBroadcasts FollowedBroadcast[]
+    matches            Match[]
+    plannedBroadcasts  PlannedBroadcast[]
+    userAnalyses       UserAnalysis[]
+
+    @@map("users")
+  }
+
+  model Match {
+    id                 Uuid                                        @id(map: "matches_pkey")
+    author             String
+    title              String                                      @default("Без названия")
+    whitePlayer        String                                      @map("white_player")
+    blackPlayer        String                                      @map("black_player")
+    whitePlayerTime    Int                                         @default(600000) @map("white_player_time")
+    blackPlayerTime    Int                                         @default(600000) @map("black_player_time")
+    moveIndex          Int                                         @default(0) @map("move_index")
+    lastControlMove    Int                                         @default(0) @map("last_control_move")
+    fen                String                                      @default("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+    status             pg.enum(Status)                             @default("processing")
+    newestMoveAt       DateTime(storage: timestamp, precision: 6)? @map("newest_move_at")
+    scheduledAt        DateTime(storage: timestamp, precision: 6)  @default(now()) @map("scheduled_time")
+    createdAt          DateTime(storage: timestamp, precision: 6)  @default(now()) @map("created_at")
+    followedBroadcasts FollowedBroadcast[]
+    plannedBroadcasts  PlannedBroadcast[]
+    userAnalyses       UserAnalysis[]
+    authorUser         User                                       @relation(fields: [author], references: [username], onDelete: Cascade, map: "matches_author_users_username_fk", index: false)
+    blackPlayerRef     Player                                     @relation(name: "matches_black_player_players_name_fk", fields: [blackPlayer], references: [name], onDelete: Cascade, map: "matches_black_player_players_name_fk", index: false)
+    analysis           Analysis                                    @relation(fields: [id], references: [id], onDelete: Cascade, map: "matches_id_analysis_id_fk")
+    whitePlayerRef     Player                                     @relation(name: "matches_white_player_players_name_fk", fields: [whitePlayer], references: [name], onDelete: Cascade, map: "matches_white_player_players_name_fk", index: false)
+
+    @@index([scheduledAt], map: "scheduled_at_idx")
+    @@index([status], map: "status_idx")
+    @@map("matches")
+  }
+
+  model FollowedBroadcast {
+    userId  Int     @map("user_id")
+    matchId Uuid    @map("match_id")
+    match   Match @relation(fields: [matchId], references: [id], onDelete: Cascade, map: "followed_broadcasts_match_id_matches_id_fk", index: false)
+    user    User   @relation(fields: [userId], references: [id], onDelete: Cascade, map: "followed_broadcasts_user_id_users_id_fk", index: "followed_broadcasts_user_id_match_id_pk")
+
+    @@id([userId, matchId], map: "followed_broadcasts_user_id_match_id_pk")
+    @@map("followed_broadcasts")
+  }
+
+  model PlannedBroadcast {
+    userId  Int     @map("user_id")
+    matchId Uuid    @map("match_id")
+    match   Match @relation(fields: [matchId], references: [id], onDelete: Cascade, map: "planned_broadcasts_match_id_matches_id_fk", index: false)
+    user    User   @relation(fields: [userId], references: [id], onDelete: Cascade, map: "planned_broadcasts_user_id_users_id_fk", index: "planned_broadcasts_user_id_match_id_pk")
+
+    @@id([userId, matchId], map: "planned_broadcasts_user_id_match_id_pk")
+    @@map("planned_broadcasts")
+  }
+
+  model UserAnalysis {
+    id          Int                                         @id(map: "user_analysis_pkey") @default(autoincrement())
+    matchId     Uuid                                        @map("match_id")
+    userId      Int                                         @map("user_id")
+    data        Json(storage: jsonb)
+    lastUpdated DateTime(storage: timestamp, precision: 6)? @default(now()) @map("last_updated")
+    match       Match                                     @relation(fields: [matchId], references: [id], map: "user_analysis_match_id_matches_id_fk", index: "unique_user_match_analysis")
+    user        User                                       @relation(fields: [userId], references: [id], map: "user_analysis_user_id_users_id_fk", index: false)
+
+    @@unique([matchId, userId], map: "unique_user_match_analysis")
+    @@map("user_analysis")
+  }
+
+  native_enum Outcome {
+    _1212 = "1/2-1/2"
+    _10 = "1-0"
+    _01 = "0-1"
+    @@map("outcome")
+  }
+
+  native_enum Status {
+    processing = "processing"
+    waiting = "waiting"
+    in_progress = "in_progress"
+    finished = "finished"
+    @@map("status")
+  }
+}

@@ -18,15 +18,12 @@ import {
 } from "@nestjs/common";
 import { MatchesService } from "./matches.service";
 import { FollowService } from "./follow.service";
-import { Match } from "./matches.types";
 import { JwtAuthGuard } from "src/auth/jwt-auth.guard";
-import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { DrizzleAsyncProvider } from "src/drizzle/drizzle.provider";
-import * as sc from "../schema";
+import { DB } from "src/prisma/prisma.module";
+import type { Db } from "src/prisma/db";
 import { LifecycleService } from "./lifecycle.service";
 import { CreateMatchDto, WorkerReportDto } from "./matches.dto";
 import { WorkerSecretGuard } from "src/auth/worker-secret.guard";
-import { eq } from "drizzle-orm";
 
 interface userRequest extends Request {
   user: {
@@ -41,7 +38,7 @@ export class MatchesController {
     private readonly matchesService: MatchesService,
     private readonly lifecycleService: LifecycleService,
     private readonly followService: FollowService,
-    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof sc>,
+    @Inject(DB) private db: Db,
   ) {
     this.logger.log("constructor called");
   }
@@ -126,9 +123,7 @@ export class MatchesController {
   @UseGuards(JwtAuthGuard)
   async startBroadcast(@Param("id") id: string, @Request() req: userRequest) {
     this.logger.log("startBroadcast called");
-    const match = await this.db.query.matches.findFirst({
-      where: eq(sc.matches.id, id),
-    });
+    const match = await this.db.orm.public.Match.first({ id });
     if (!match) throw new NotFoundException("Match not found");
     if (match.author !== req.user.username)
       throw new ForbiddenException("Only the author can start a broadcast");

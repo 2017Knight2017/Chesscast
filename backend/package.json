@@ -6,9 +6,9 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "generate": "drizzle-kit generate",
-    "migrate": "drizzle-kit migrate --config drizzle.config.ts",
-    "studio": "drizzle-kit studio --port 4983 --config drizzle.config.ts",
+    "contract:emit": "prisma contract emit",
+    "migrate": "prisma db migrate",
+    "migrate:plan": "prisma migration plan",
     "build": "nest build",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -17,7 +17,8 @@
     "test:watch": "bun test --watch",
     "test:cov": "bun test --coverage",
     "test:debug": "bun --inspect-brk test --parallel=1",
-    "test:e2e": "bun test test/e2e"
+    "test:e2e": "bun test test/e2e",
+    "build:bin": "nest build && bun compile --external @nestjs/microservices --external @nestjs/microservices/microservices-module --outfile bin/chesscast-api ./dist/src/main.js && bun compile --external @nestjs/microservices --external @nestjs/microservices/microservices-module --outfile bin/seed ./dist/seed.js"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
@@ -32,6 +33,11 @@
     "@nestjs/schedule": "^12.0.5",
     "@nestjs/throttler": "^6.8.0",
     "@nestjs/websockets": "^12.7.6",
+    "@prisma/orm-family-sql": "8.0.1",
+    "@prisma/orm-framework": "8.0.1",
+    "@prisma/orm-postgres": "8.0.1",
+    "@prisma/orm-target-postgres": "8.0.1",
+    "@prisma/orm-toolchain": "8.0.1",
     "bcrypt": "^6.0.0",
     "bullmq": "^6.9.1",
     "chess.js": "^1.4.0",
@@ -39,8 +45,6 @@
     "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",
-    "drizzle-kit": "^0.31.11",
-    "drizzle-orm": "^0.45.4",
     "ioredis": "^6.2.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
@@ -57,11 +61,9 @@
     "@types/node": "^26.6.12",
     "@types/passport-jwt": "^4.0.2",
     "@types/pg": "^8.23.1",
-    "@types/supertest": "^7.2.1",
     "globals": "^17.15.1",
+    "prisma": "8.0.1",
     "source-map-support": "^0.5.21",
-    "supertest": "^7.3.2",
-    "ts-loader": "^10.0.0",
     "typescript": "^6"
   },
   "jest": {

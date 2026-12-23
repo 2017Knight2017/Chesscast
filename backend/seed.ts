@@ -1,6 +1,4 @@
-import * as sc from "src/schema";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { Client } from "pg";
+import { createDb } from "src/prisma/db";
 
 const names = [
   "Anton Aaberg",
@@ -18652,35 +18650,29 @@ const names = [
 ];
 
 async function runSeed() {
-  console.log("Hidrating the db with the names...");
+  console.log("Hydrating the db with the names...");
 
-  const client = new Client({
-    connectionString: process.env.DATABASE_URL,
-  });
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is not set");
+  const db = createDb(url);
 
-  await client.connect();
+  try {
+    const Player = db.orm.public.Player;
+    const existing = await Player.first();
+    if (existing) return;
 
-  const db = drizzle(client, { schema: sc });
+    const unique = [...new Set(names)];
+    const chunkSize = 4000;
+    for (let i = 0; i < unique.length; i += chunkSize) {
+      const chunk = unique.slice(i, i + chunkSize).map((name) => ({ name }));
+      await Player.createAll(chunk);
+      console.log(`Inserted ${i + chunk.length} players...`);
+    }
 
-  const existingPlayers = await db.select().from(sc.players).limit(1);
-
-  if (existingPlayers.length > 0) {
-    await client.end();
-    return;
+    console.log("Hydration has successfully done.");
+  } finally {
+    await db.close();
   }
-
-  const chunkSize = 4000;
-  for (let i = 0; i < names.length; i += chunkSize) {
-    const chunk = names.slice(i, i + chunkSize).map((name) => ({
-      name: name,
-    }));
-
-    await db.insert(sc.players).values(chunk).onConflictDoNothing();
-    console.log(`Inserted ${i + chunk.length} players...`);
-  }
-
-  console.log("Hidration has successfully done.");
-  await client.end();
 }
 
 runSeed().catch((err) => {

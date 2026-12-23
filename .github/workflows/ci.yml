@@ -12,8 +12,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - name: contract.json / contract.d.ts are up to date
+        run: bun run contract:emit && git diff --exit-code -- src/prisma
       - run: bun run build
       - run: bun test src
+      - name: standalone binaries (bun compile)
+        run: bun run build:bin && test -x bin/chesscast-api && test -x bin/seed
 
   frontend:
     runs-on: ubuntu-latest

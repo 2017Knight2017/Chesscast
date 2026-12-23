@@ -5,22 +5,22 @@ import {
   BadRequestException,
   NotFoundException,
 } from "@nestjs/common";
-import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { eq, desc, and, ne, count } from "drizzle-orm";
+import { and } from "@prisma/orm-postgres/orm-client";
 import { Queue } from "bullmq";
 import { InjectQueue } from "@nestjs/bullmq";
-import * as sc from "../schema";
-import { DrizzleAsyncProvider } from "../drizzle/drizzle.provider";
+import { DB } from "../prisma/prisma.module";
+import type { Db } from "../prisma/db";
 import { RedisService } from "src/redis/redis.service";
 import { ArchetypeService } from "./archetype.service";
 import { Match, MAX_ACTIVE_MATCHES_PER_USER } from "./matches.types";
+import { toMatchSummary } from "./match.mapper";
 
 @Injectable()
 export class MatchesService {
   private readonly logger = new Logger(MatchesService.name);
 
   constructor(
-    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof sc>,
+    @Inject(DB) private db: Db,
     @InjectQueue("analysis") private analysisQueue: Queue,
     @Inject(RedisService) private redisService: RedisService,
     private archetypeService: ArchetypeService,
@@ -75,9 +75,9 @@ export class MatchesService {
       );
     }
 
-    const [analysis] = await this.db
-      .insert(sc.analysis)
-      .values({
+    // One transaction: a half-created broadcast must not stay in the database.
+    const analysis = await this.db.transaction(async (tx) => {
+      const created = await tx.orm.public.Analysis.create({
         pgn,
         timeControl,
         controlMove,
@@ -85,25 +85,28 @@ export class MatchesService {
         bonusTimeMin,
         newControlMoveEvery: nextControlMoveAfter,
         newIncrement: newTimeIncrement,
-      })
-      .returning();
+      });
 
-    await this.db.insert(sc.matches).values({
-      id: analysis.id,
-      author,
-      title,
-      whitePlayer,
-      blackPlayer,
-      whitePlayerTime: timeControl * 1000,
-      blackPlayerTime: timeControl * 1000,
-      status: "processing",
-      moveIndex: 0,
-      scheduledAt,
+      await tx.orm.public.Match.create({
+        id: created.id,
+        author,
+        title,
+        whitePlayer,
+        blackPlayer,
+        whitePlayerTime: timeControl * 1000,
+        blackPlayerTime: timeControl * 1000,
+        status: "processing",
+        moveIndex: 0,
+        scheduledAt,
+      });
+
+      await tx.orm.public.PlannedBroadcast.create({
+        userId: authorId,
+        matchId: created.id,
+      });
+
+      return created;
     });
-
-    await this.db
-      .insert(sc.plannedBroadcasts)
-      .values({ userId: authorId, matchId: analysis.id });
 
     await this.analysisQueue.add(
       "analyze",
@@ -127,19 +130,20 @@ export class MatchesService {
   async checkGameState(id: string): Promise<Match | null> {
     this.logger.log("checkGameState called");
 
-    const match = await this.db.query.matches.findFirst({
-      where: eq(sc.matches.id, id),
-    });
-    const analysis = await this.db.query.analysis.findFirst({
-      where: eq(sc.analysis.id, id),
-    });
+    const match = await this.db.orm.public.Match.first({ id });
+    const analysis = await this.db.orm.public.Analysis.first({ id });
 
     if (!match || !analysis) return null;
+
+    // Integer and text arrays come back with nullable elements; the worker never writes nulls.
+    const evaluations = analysis.evaluations as number[];
+    const notation = analysis.notation as string[];
+    const timesRemaining = analysis.timesRemaining as number[];
 
     const viewerData = await this.redisService.getViewerData(id);
     const viewers = viewerData.count + viewerData.guestCount || 0;
 
-    this.logger.log(analysis.timesRemaining);
+    this.logger.log(timesRemaining);
 
     return {
       id: match.id,
@@ -147,17 +151,17 @@ export class MatchesService {
       author: match.author,
       timeControl: analysis.timeControl,
       status: match.status,
-      evaluations: analysis.evaluations.slice(0, match.moveIndex) || null,
+      evaluations: evaluations.slice(0, match.moveIndex),
       whitePlayer: match.whitePlayer,
       blackPlayer: match.blackPlayer,
       whitePlayerTime: match.whitePlayerTime,
       blackPlayerTime: match.blackPlayerTime,
       fen: match.fen || "",
       viewerCount: viewers,
-      history: analysis.notation.slice(0, match.moveIndex) || [],
+      history: notation.slice(0, match.moveIndex),
       outcome: analysis.outcome || undefined,
       newestMoveAt: match.newestMoveAt?.getTime(),
-      timesRemaining: analysis.timesRemaining.slice(0, match.moveIndex) || null,
+      timesRemaining: timesRemaining.slice(0, match.moveIndex),
     };
   }
 
@@ -180,10 +184,9 @@ export class MatchesService {
   }> {
     this.logger.log("getUserMatchesAll called");
 
-    const user = await this.db.query.users.findFirst({
-      where: eq(sc.users.username, username),
-      columns: { id: true },
-    });
+    const user = await this.db.orm.public.User.where({ username })
+      .select("id")
+      .first();
 
     if (!user) {
       throw new NotFoundException("User not found");
@@ -197,51 +200,17 @@ export class MatchesService {
 
     const statusFilter = categoryStatusMap[category];
 
-    const ownedMatches = await this.db
-      .select({
-        id: sc.matches.id,
-        author: sc.users.username,
-        title: sc.matches.title,
-        status: sc.matches.status,
-        whitePlayer: sc.matches.whitePlayer,
-        blackPlayer: sc.matches.blackPlayer,
-        whitePlayerTime: sc.matches.whitePlayerTime,
-        blackPlayerTime: sc.matches.blackPlayerTime,
-        timeControl: sc.analysis.timeControl,
-        fen: sc.matches.fen,
-        newestMoveAt: sc.matches.newestMoveAt,
-      })
-      .from(sc.matches)
-      .innerJoin(sc.users, eq(sc.matches.author, sc.users.username))
-      .innerJoin(sc.analysis, eq(sc.analysis.id, sc.matches.id))
-      .innerJoin(
-        sc.plannedBroadcasts,
-        eq(sc.matches.id, sc.plannedBroadcasts.matchId),
-      )
-      .where(eq(sc.plannedBroadcasts.userId, user.id));
+    const ownedMatches = await this.db.orm.public.Match.where((m) =>
+      m.plannedBroadcasts.some({ userId: user.id }),
+    )
+      .include("analysis", (a) => a.select("timeControl"))
+      .all();
 
-    const followedMatches = await this.db
-      .select({
-        id: sc.matches.id,
-        author: sc.users.username,
-        title: sc.matches.title,
-        status: sc.matches.status,
-        whitePlayer: sc.matches.whitePlayer,
-        blackPlayer: sc.matches.blackPlayer,
-        whitePlayerTime: sc.matches.whitePlayerTime,
-        blackPlayerTime: sc.matches.blackPlayerTime,
-        timeControl: sc.analysis.timeControl,
-        fen: sc.matches.fen,
-        newestMoveAt: sc.matches.newestMoveAt,
-      })
-      .from(sc.matches)
-      .innerJoin(sc.users, eq(sc.matches.author, sc.users.username))
-      .innerJoin(sc.analysis, eq(sc.analysis.id, sc.matches.id))
-      .innerJoin(
-        sc.followedBroadcasts,
-        eq(sc.matches.id, sc.followedBroadcasts.matchId),
-      )
-      .where(eq(sc.followedBroadcasts.userId, user.id));
+    const followedMatches = await this.db.orm.public.Match.where((m) =>
+      m.followedBroadcasts.some({ userId: user.id }),
+    )
+      .include("analysis", (a) => a.select("timeControl"))
+      .all();
 
     const followedSet = new Set(followedMatches.map((m) => m.id));
 
@@ -274,19 +243,10 @@ export class MatchesService {
     );
 
     const matches = paginatedMatches.map((match, index) => ({
-      id: match.id,
-      title: match.title,
-      author: match.author,
-      timeControl: match.timeControl,
-      status: match.status,
-      whitePlayer: match.whitePlayer,
-      whitePlayerTime: match.whitePlayerTime,
-      blackPlayer: match.blackPlayer,
-      blackPlayerTime: match.blackPlayerTime,
-      fen: match.fen || "",
-      viewerCount:
+      ...toMatchSummary(
+        match,
         viewerCounts[index].count + viewerCounts[index].guestCount || 0,
-      newestMoveAt: match.newestMoveAt?.getTime(),
+      ),
       isFollowed: match.isFollowed,
     }));
 
@@ -320,67 +280,29 @@ export class MatchesService {
   > {
     this.logger.log("getMatches called");
 
-    const query = this.db
-      .select({
-        id: sc.matches.id,
-        author: sc.users.username,
-        title: sc.matches.title,
-        status: sc.matches.status,
-        whitePlayer: sc.matches.whitePlayer,
-        blackPlayer: sc.matches.blackPlayer,
-        whitePlayerTime: sc.matches.whitePlayerTime,
-        blackPlayerTime: sc.matches.blackPlayerTime,
-        timeControl: sc.analysis.timeControl,
-        fen: sc.matches.fen,
-        newestMoveAt: sc.matches.newestMoveAt,
-      })
-      .from(sc.matches)
-      .innerJoin(sc.users, eq(sc.matches.author, sc.users.username))
-      .innerJoin(sc.analysis, eq(sc.analysis.id, sc.matches.id));
+    const filtered = this.db.orm.public.Match.with(
+      (q) => status && q.where({ status }),
+    );
 
-    if (status) {
-      query.where(eq(sc.matches.status, status));
-    }
+    const { total } = await filtered.aggregate((a) => ({ total: a.count() }));
 
-    let raw;
-    let total = 0;
-
-    const countQuery = this.db
-      .select({ count: sc.matches.id })
-      .from(sc.matches)
-      .innerJoin(sc.users, eq(sc.matches.author, sc.users.username))
-      .innerJoin(sc.analysis, eq(sc.analysis.id, sc.matches.id));
-
-    if (status) {
-      countQuery.where(eq(sc.matches.status, status));
-    }
-
-    const totalResult = await countQuery;
-    total = totalResult.length;
-    raw = await query
-      .orderBy(desc(sc.matches.createdAt))
+    const raw = await filtered
+      .include("analysis", (a) => a.select("timeControl"))
+      .orderBy((m) => m.createdAt.desc())
       .limit(limit)
-      .offset((page - 1) * limit);
+      .offset((page - 1) * limit)
+      .all();
 
     const viewerCounts = await Promise.all(
       raw.map((match) => this.redisService.getViewerData(match.id)),
     );
 
-    const matches = raw.map((match, index) => ({
-      id: match.id,
-      title: match.title,
-      author: match.author,
-      timeControl: match.timeControl,
-      status: match.status,
-      whitePlayer: match.whitePlayer,
-      blackPlayer: match.blackPlayer,
-      whitePlayerTime: match.whitePlayerTime,
-      blackPlayerTime: match.blackPlayerTime,
-      fen: match.fen || "",
-      viewerCount:
+    const matches = raw.map((match, index) =>
+      toMatchSummary(
+        match,
         viewerCounts[index].count + viewerCounts[index].guestCount || 0,
-      newestMoveAt: match.newestMoveAt?.getTime(),
-    }));
+      ),
+    );
 
     return {
       matches,
@@ -397,9 +319,7 @@ export class MatchesService {
       JSON.stringify({ matchId, username }),
     );
 
-    const match = await this.db.query.matches.findFirst({
-      where: eq(sc.matches.id, matchId),
-    });
+    const match = await this.db.orm.public.Match.first({ id: matchId });
 
     if (!match) {
       throw new BadRequestException("Match not found");
@@ -409,18 +329,15 @@ export class MatchesService {
       throw new BadRequestException("Only the match author can delete it");
     }
 
-    await this.db.delete(sc.matches).where(eq(sc.matches.id, matchId));
+    await this.db.orm.public.Match.where({ id: matchId }).deleteFirst();
 
     await this.redisService.clearMatchData(matchId);
   }
 
   private async getActiveMatchesCount(username: string): Promise<number> {
-    const result = await this.db
-      .select({ count: count() })
-      .from(sc.matches)
-      .where(
-        and(eq(sc.matches.author, username), ne(sc.matches.status, "finished")),
-      );
-    return Number(result[0].count);
+    const { count } = await this.db.orm.public.Match.where((m) =>
+      and(m.author.eq(username), m.status.neq("finished")),
+    ).aggregate((a) => ({ count: a.count() }));
+    return count;
   }
 }

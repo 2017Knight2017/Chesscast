@@ -1,27 +1,30 @@
-FROM oven/bun:1-alpine AS base
+FROM oven/bun:1.5-alpine AS base
 WORKDIR /app
 
-# --- Этап зависимостей ---
+# --- Dependencies ---
 FROM base AS install
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-# --- Этап сборки ---
+# --- Build: tsc (decorator metadata) -> bun compile -> two standalone binaries ---
 FROM base AS build
 COPY --from=install /app/node_modules ./node_modules
 COPY . .
-RUN bun run build
+RUN bun run build:bin
 
-# --- Финальный этап (Production) ---
-FROM base AS release
+# --- Migrations + seed (one-shot job, needs the Prisma CLI, so it keeps node_modules) ---
+FROM base AS migrate
 COPY --from=install /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/package.json ./package.json
-COPY --from=build /app/drizzle ./drizzle
-COPY --from=build /app/drizzle.config.ts ./drizzle.config.ts
-COPY --from=build /app/tsconfig.json ./tsconfig.json
-COPY --from=build /app/src ./src
+COPY package.json prisma.config.ts ./
+COPY src/prisma ./src/prisma
+COPY migrations ./migrations
+COPY --from=build /app/bin/seed ./bin/seed
+CMD ["sh", "-c", "bun run migrate && ./bin/seed"]
 
+# --- Production: just the binary, no node_modules, no bun ---
+FROM alpine:3 AS release
+RUN apk add --no-cache libstdc++ libgcc
+WORKDIR /app
+COPY --from=build /app/bin/chesscast-api ./chesscast-api
 EXPOSE 3000
-
-CMD ["bun", "run", "start:prod"]
+CMD ["./chesscast-api"]

@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { BullModule } from "@nestjs/bullmq";
 import { MatchesModule } from "./matches/matches.module";
-import { DrizzleModule } from "./drizzle/drizzle.module";
+import { PrismaModule } from "./prisma/prisma.module";
 import { ConfigModule } from "@nestjs/config";
 import { AuthModule } from "./auth/auth.module";
 import { PlayersModule } from "./players/players.module";
@@ -22,7 +22,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     MatchesModule,
-    DrizzleModule,
+    PrismaModule,
     AuthModule,
     PlayersModule,
     ScheduleModule.forRoot(),

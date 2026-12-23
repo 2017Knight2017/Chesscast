@@ -1,10 +1,9 @@
 import { Injectable, Inject, BadRequestException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import * as bcrypt from "bcrypt";
-import { DrizzleAsyncProvider } from "../drizzle/drizzle.provider";
-import * as sc from "../schema";
-import { eq, or } from "drizzle-orm";
-import { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { or } from "@prisma/orm-postgres/orm-client";
+import { DB } from "../prisma/prisma.module";
+import type { Db } from "../prisma/db";
 
 interface User {
   id: number;
@@ -15,43 +14,35 @@ interface User {
 @Injectable()
 export class AuthService {
   constructor(
-    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof sc>,
+    @Inject(DB) private db: Db,
     private jwtService: JwtService,
   ) {}
 
   async register(email: string, username: string, pass: string) {
-    const existing = await this.db
-      .select({ email: sc.users.email, username: sc.users.username })
-      .from(sc.users)
-      .where(or(eq(sc.users.email, email), eq(sc.users.username, username)))
-      .limit(1);
-    if (existing.length > 0)
+    const existing = await this.db.orm.public.User.where((u) =>
+      or(u.email.eq(email), u.username.eq(username)),
+    )
+      .select("id")
+      .first();
+    if (existing)
       throw new BadRequestException("Username or email is already taken");
 
     const hashedPassword = await bcrypt.hash(pass, 10);
 
-    const [newUser] = await this.db
-      .insert(sc.users)
-      .values({
-        email,
-        username,
-        password: hashedPassword,
-      })
-      .returning();
+    const newUser = await this.db.orm.public.User.create({
+      email,
+      username,
+      password: hashedPassword,
+    });
 
     return this.login(newUser);
   }
 
   async validateUser(username: string, pass: string) {
-    const [user] = await this.db
-      .select()
-      .from(sc.users)
-      .where(eq(sc.users.username, username))
-      .limit(1);
+    const user = await this.db.orm.public.User.where({ username }).first();
 
     if (user && (await bcrypt.compare(pass, user.password))) {
-      const { ...result } = user;
-      return result;
+      return { ...user };
     }
     return null;
   }

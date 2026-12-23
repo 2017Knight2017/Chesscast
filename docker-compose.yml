@@ -1,10 +1,22 @@
 services:
+  # one-shot job: applies Prisma migrations and seeds the players table
+  migrate:
+    build:
+      context: ./backend
+      target: migrate
+    environment:
+      - DATABASE_URL=postgresql://admin:DBPASSWORD@db:5432/chess_platform?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+
   backend:
-    build: ./backend
+    # standalone binary built with `bun compile` (see backend/Dockerfile)
+    build:
+      context: ./backend
+      target: release
     ports:
       - "3001:3000"
-    command: >
-      sh -c "bun run migrate && bun run dist/seed.js && bun run start:prod"
     environment:
       - DATABASE_URL=postgresql://admin:DBPASSWORD@db:5432/chess_platform?schema=public
       - REDIS_HOST=redis
@@ -16,8 +28,10 @@ services:
       # archetype will be chosen unless user enters it manually on the /new page.
       - GEMINI_KEY=your_gemini_apikey  
     depends_on:
-      - db
-      - redis
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
 
   frontend:
     build: 
@@ -66,21 +80,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
-
-  #drizzle_studio:
-  #  build:
-  #    context: ./backend
-  #    dockerfile: Dockerfile.studio
-  #  container_name: drizzle_studio
-  #  ports:
-  #    - "4983:4983"
-  #  environment:
-  #    - DATABASE_URL=postgresql://admin:DBPASSWORD@db:5432/chess_platform?schema=public
-  #  depends_on:
-  #    - db
-  #  volumes:
-  #    - ./backend:/app
-  #    - /app/node_modules
 
   redis:
     image: redis:8-alpine

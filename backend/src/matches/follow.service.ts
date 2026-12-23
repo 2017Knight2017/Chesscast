@@ -5,49 +5,39 @@ import {
   ConflictException,
   NotFoundException,
 } from "@nestjs/common";
-import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { and, eq, inArray } from "drizzle-orm";
-import * as sc from "../schema";
-import { DrizzleAsyncProvider } from "../drizzle/drizzle.provider";
+import { DB } from "../prisma/prisma.module";
+import type { Db } from "../prisma/db";
 import { Match } from "./matches.types";
+import { toMatchSummary } from "./match.mapper";
 
 @Injectable()
 export class FollowService {
   private readonly logger = new Logger(FollowService.name);
 
-  constructor(
-    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof sc>,
-  ) {}
+  constructor(@Inject(DB) private db: Db) {}
 
   async followMatch(userId: number, matchId: string) {
     this.logger.log(`followMatch called: userId=${userId}, matchId=${matchId}`);
 
-    const match = await this.db.query.matches.findFirst({
-      where: eq(sc.matches.id, matchId),
-    });
+    const match = await this.db.orm.public.Match.first({ id: matchId });
 
     if (!match) {
       throw new NotFoundException(`Match with id ${matchId} not found`);
     }
 
-    const existing = await this.db.query.followedBroadcasts.findFirst({
-      where: and(
-        eq(sc.followedBroadcasts.userId, userId),
-        eq(sc.followedBroadcasts.matchId, matchId),
-      ),
-    });
+    const existing = await this.db.orm.public.FollowedBroadcast.where({
+      userId,
+      matchId,
+    }).first();
 
     if (existing) {
       throw new ConflictException("User already following this match");
     }
 
-    const [result] = await this.db
-      .insert(sc.followedBroadcasts)
-      .values({
-        userId,
-        matchId,
-      })
-      .returning();
+    const result = await this.db.orm.public.FollowedBroadcast.create({
+      userId,
+      matchId,
+    });
 
     this.logger.log(`User ${userId} now follows match ${matchId}`);
     return result;
@@ -58,16 +48,12 @@ export class FollowService {
       `unfollowMatch called: userId=${userId}, matchId=${matchId}`,
     );
 
-    const result = await this.db
-      .delete(sc.followedBroadcasts)
-      .where(
-        and(
-          eq(sc.followedBroadcasts.userId, userId),
-          eq(sc.followedBroadcasts.matchId, matchId),
-        ),
-      );
+    const deleted = await this.db.orm.public.FollowedBroadcast.where({
+      userId,
+      matchId,
+    }).deleteAndCount();
 
-    if (result.rowCount === 0) {
+    if (deleted === 0) {
       throw new NotFoundException("Follow relationship not found");
     }
 
@@ -76,59 +62,30 @@ export class FollowService {
   }
 
   async isFollowing(userId: number, matchId: string): Promise<boolean> {
-    const existing = await this.db.query.followedBroadcasts.findFirst({
-      where: and(
-        eq(sc.followedBroadcasts.userId, userId),
-        eq(sc.followedBroadcasts.matchId, matchId),
-      ),
-    });
+    const existing = await this.db.orm.public.FollowedBroadcast.where({
+      userId,
+      matchId,
+    }).first();
 
     return !!existing;
   }
 
   async getFollowed(userId: number): Promise<Match[]> {
-    const matchIds = await this.db
-      .select({ matchId: sc.followedBroadcasts.matchId })
-      .from(sc.followedBroadcasts)
-      .where(eq(sc.followedBroadcasts.userId, userId));
+    const follows = await this.db.orm.public.FollowedBroadcast.where({ userId })
+      .select("matchId")
+      .all();
 
-    if (!matchIds || matchIds.length === 0) {
+    if (follows.length === 0) {
       return [];
     }
 
-    const flatMatchIds = matchIds.map((row) => row.matchId);
-    const matches = await this.db
-      .select({
-        id: sc.matches.id,
-        author: sc.users.username,
-        title: sc.matches.title,
-        status: sc.matches.status,
-        whitePlayer: sc.matches.whitePlayer,
-        blackPlayer: sc.matches.blackPlayer,
-        whitePlayerTime: sc.matches.whitePlayerTime,
-        blackPlayerTime: sc.matches.blackPlayerTime,
-        timeControl: sc.analysis.timeControl,
-        fen: sc.matches.fen,
-        newestMoveAt: sc.matches.newestMoveAt,
-      })
-      .from(sc.matches)
-      .where(inArray(sc.matches.id, flatMatchIds))
-      .innerJoin(sc.users, eq(sc.matches.author, sc.users.username))
-      .innerJoin(sc.analysis, eq(sc.analysis.id, sc.matches.id));
+    const matchIds = follows.map((row) => row.matchId);
+    const matches = await this.db.orm.public.Match.where((m) =>
+      m.id.in(matchIds),
+    )
+      .include("analysis", (a) => a.select("timeControl"))
+      .all();
 
-    return matches.map((match) => ({
-      id: match.id,
-      title: match.title,
-      author: match.author,
-      timeControl: match.timeControl,
-      status: match.status,
-      whitePlayer: match.whitePlayer,
-      blackPlayer: match.blackPlayer,
-      whitePlayerTime: match.whitePlayerTime,
-      blackPlayerTime: match.blackPlayerTime,
-      fen: match.fen || "",
-      viewerCount: 0,
-      newestMoveAt: match.newestMoveAt?.getTime(),
-    }));
+    return matches.map((match) => toMatchSummary(match, 0));
   }
 }

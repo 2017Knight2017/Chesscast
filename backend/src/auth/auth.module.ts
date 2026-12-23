@@ -5,12 +5,10 @@ import { AuthService } from "./auth.service";
 import { AuthController } from "./auth.controller";
 import { JwtStrategy } from "./jwt.strategy";
 import { requireEnv } from "../common/env";
-import { DrizzleModule } from "../drizzle/drizzle.module";
 
 @Module({
   imports: [
     PassportModule,
-    DrizzleModule,
     JwtModule.register({
       secret: requireEnv("JWTKEY"),
       signOptions: { expiresIn: "1d" },

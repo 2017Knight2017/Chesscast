@@ -1,14 +1,10 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import * as sc from "../schema";
-import { DrizzleAsyncProvider } from "../drizzle/drizzle.provider";
-import { and, eq, ilike, isNotNull } from "drizzle-orm";
+import { DB } from "../prisma/prisma.module";
+import type { Db } from "../prisma/db";
 
 @Injectable()
 export class PlayersService {
-  constructor(
-    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof sc>,
-  ) {
+  constructor(@Inject(DB) private db: Db) {
     this.logger.log("constructor called");
   }
 
@@ -16,32 +12,23 @@ export class PlayersService {
 
   async findByName(name: string) {
     this.logger.log("findByName called");
-    return await this.db
-      .select()
-      .from(sc.players)
-      .where(ilike(sc.players.name, `%${name}%`))
+    return await this.db.orm.public.Player.where((p) =>
+      p.name.ilike(`%${name}%`),
+    )
       .limit(10)
-      .execute();
+      .all();
   }
 
   async updateArchetype(name: string, archetype: string) {
     this.logger.log("updateArchetype called");
-    await this.db
-      .update(sc.players)
-      .set({ archetype: archetype })
-      .where(eq(sc.players.name, name))
-      .execute();
+    await this.db.orm.public.Player.where({ name }).updateAll({ archetype });
 
     this.logger.log(`Successfully cached archetype for ${name}: ${archetype}`);
   }
 
   async getArchetypeFromDB(name: string) {
     this.logger.log("getArchetypeFromDB called");
-    const result = await this.db
-      .select()
-      .from(sc.players)
-      .where(and(eq(sc.players.name, name), isNotNull(sc.players.archetype)));
-    if (!result || !result[0]?.archetype) return undefined;
-    else return result[0]?.archetype;
+    const player = await this.db.orm.public.Player.where({ name }).first();
+    return player?.archetype ?? undefined;
   }
 }

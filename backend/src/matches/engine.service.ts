@@ -1,27 +1,20 @@
 import { Injectable, Inject, Logger } from "@nestjs/common";
-import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { eq } from "drizzle-orm";
 import { Chess } from "chess.js";
-import * as sc from "../schema";
-import { DrizzleAsyncProvider } from "../drizzle/drizzle.provider";
+
+import { DB } from "../prisma/prisma.module";
+import type { Db } from "../prisma/db";
 
 @Injectable()
 export class EngineService {
   private readonly logger = new Logger(EngineService.name);
 
-  constructor(
-    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof sc>,
-  ) {}
+  constructor(@Inject(DB) private db: Db) {}
 
   async processMove(id: string, move: string) {
     this.logger.log(`processMove called for match ${id}`);
 
-    const game = await this.db.query.matches.findFirst({
-      where: eq(sc.matches.id, id),
-    });
-    const analysis = await this.db.query.analysis.findFirst({
-      where: eq(sc.analysis.id, id),
-    });
+    const game = await this.db.orm.public.Match.first({ id });
+    const analysis = await this.db.orm.public.Analysis.first({ id });
 
     if (!game || !analysis) throw new Error("Match or Analysis not found");
 
@@ -48,18 +41,19 @@ export class EngineService {
       }
     }
 
-    const [updatedMatch] = await this.db
-      .update(sc.matches)
-      .set({
-        fen: chess.fen(),
-        moveIndex: game.moveIndex + 1,
-        lastControlMove: lastControlMoveVar,
-        whitePlayerTime: isWhiteMove ? timeAfterMove : game.whitePlayerTime,
-        blackPlayerTime: !isWhiteMove ? timeAfterMove : game.blackPlayerTime,
-        newestMoveAt: new Date(),
-      })
-      .where(eq(sc.matches.id, id))
-      .returning();
+    const updatedMatch = await this.db.orm.public.Match.where({
+      id,
+    }).updateFirst({
+      fen: chess.fen(),
+      moveIndex: game.moveIndex + 1,
+      lastControlMove: lastControlMoveVar,
+      whitePlayerTime: isWhiteMove ? timeAfterMove : game.whitePlayerTime,
+      blackPlayerTime: !isWhiteMove ? timeAfterMove : game.blackPlayerTime,
+      newestMoveAt: new Date(),
+    });
+
+    if (!updatedMatch)
+      throw new Error(`Match ${id} disappeared while processing a move`);
 
     let nextDelay = 0;
     const nextIndex = game.moveIndex + 1;

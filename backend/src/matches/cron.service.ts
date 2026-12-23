@@ -1,9 +1,8 @@
 import { Injectable, Inject, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
-import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { and, eq, lte } from "drizzle-orm";
-import * as sc from "../schema";
-import { DrizzleAsyncProvider } from "../drizzle/drizzle.provider";
+import { DB } from "../prisma/prisma.module";
+import type { Db } from "../prisma/db";
+import { and } from "@prisma/orm-postgres/orm-client";
 import { LifecycleService } from "./lifecycle.service";
 
 @Injectable()
@@ -11,7 +10,7 @@ export class MatchCronService {
   private readonly logger = new Logger(MatchCronService.name);
 
   constructor(
-    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof sc>,
+    @Inject(DB) private db: Db,
     private matchLifecycleService: LifecycleService,
   ) {}
 
@@ -20,17 +19,15 @@ export class MatchCronService {
     this.logger.log("autoCheckAndStartBroadcasts called");
     const now = new Date();
 
-    const started = await this.db
-      .update(sc.matches)
-      .set({
+    const started = await this.db.orm.public.Match.where((m) =>
+      and(m.status.eq("waiting"), m.scheduledAt.lte(now)),
+    )
+      .select("id")
+      .updateAll({
         status: "in_progress",
         moveIndex: 0,
         newestMoveAt: new Date(),
-      })
-      .where(
-        and(eq(sc.matches.status, "waiting"), lte(sc.matches.scheduledAt, now)),
-      )
-      .returning({ id: sc.matches.id });
+      });
 
     for (const match of started) {
       try {

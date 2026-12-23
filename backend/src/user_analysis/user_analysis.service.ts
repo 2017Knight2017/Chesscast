@@ -1,9 +1,16 @@
 import { Injectable, Inject, Logger } from "@nestjs/common";
-import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import * as sc from "../schema";
-import { DrizzleAsyncProvider } from "../drizzle/drizzle.provider";
-import { eq, and } from "drizzle-orm";
+import { DB } from "../prisma/prisma.module";
+import type { Db } from "../prisma/db";
 import { RedisService } from "src/redis/redis.service";
+
+/** The JSON column is typed as a generic JSON value; the tree is stored as is. */
+type MoveTreeJson = Parameters<
+  Db["orm"]["public"]["UserAnalysis"]["create"]
+>[0] extends infer P
+  ? P extends { data: infer D }
+    ? D
+    : never
+  : never;
 
 export interface MoveTreeNode {
   m: string;
@@ -13,7 +20,7 @@ export interface MoveTreeNode {
 @Injectable()
 export class UserAnalysisService {
   constructor(
-    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof sc>,
+    @Inject(DB) private db: Db,
     @Inject(RedisService) private redisService: RedisService,
   ) {
     this.logger.log("constructor called");
@@ -32,19 +39,17 @@ export class UserAnalysisService {
       return redisData as MoveTreeNode[];
     }
 
-    const dbRecord = await this.db.query.userAnalysis.findFirst({
-      where: and(
-        eq(sc.userAnalysis.matchId, matchId),
-        eq(sc.userAnalysis.userId, userId),
-      ),
-    });
+    const dbRecord = await this.db.orm.public.UserAnalysis.where({
+      matchId,
+      userId,
+    }).first();
 
     if (!dbRecord) {
       return null;
     }
     this.logger.log(dbRecord.data);
 
-    return dbRecord.data as MoveTreeNode[];
+    return dbRecord.data as unknown as MoveTreeNode[];
   }
 
   async saveUserAnalysis(
@@ -53,28 +58,25 @@ export class UserAnalysisService {
     data: MoveTreeNode[],
   ): Promise<void> {
     this.logger.log("saveUserAnalysis called");
-    const existingRecord = await this.db.query.userAnalysis.findFirst({
-      where: and(
-        eq(sc.userAnalysis.matchId, matchId),
-        eq(sc.userAnalysis.userId, userId),
-      ),
-    });
+    const existingRecord = await this.db.orm.public.UserAnalysis.where({
+      matchId,
+      userId,
+    }).first();
 
     if (existingRecord) {
       this.logger.log("There is already a record! Updating...");
-      await this.db
-        .update(sc.userAnalysis)
-        .set({
-          data: data,
-          lastUpdated: new Date(),
-        })
-        .where(eq(sc.userAnalysis.id, existingRecord.id));
+      await this.db.orm.public.UserAnalysis.where({
+        id: existingRecord.id,
+      }).updateFirst({
+        data: data as unknown as MoveTreeJson,
+        lastUpdated: new Date(),
+      });
     } else {
       this.logger.log("There is no existing record! Saving...");
-      await this.db.insert(sc.userAnalysis).values({
+      await this.db.orm.public.UserAnalysis.create({
         matchId: matchId,
         userId: userId,
-        data: data,
+        data: data as unknown as MoveTreeJson,
       });
     }
 
@@ -92,14 +94,10 @@ export class UserAnalysisService {
   async discardUserAnalysis(matchId: string, userId: number): Promise<void> {
     this.logger.log("discardUserAnalysis called");
     try {
-      await this.db
-        .delete(sc.userAnalysis)
-        .where(
-          and(
-            eq(sc.userAnalysis.matchId, matchId),
-            eq(sc.userAnalysis.userId, userId),
-          ),
-        );
+      await this.db.orm.public.UserAnalysis.where({
+        matchId,
+        userId,
+      }).deleteAll();
       await this.redisService.deleteUserAnalysis(matchId, userId);
     } catch (error) {
       this.logger.error(
@@ -114,29 +112,21 @@ export class UserAnalysisService {
     const redisData = await this.redisService.getUserAnalysis(matchId, userId);
     if (redisData) return true;
 
-    const dbRecord = await this.db.query.userAnalysis.findFirst({
-      where: and(
-        eq(sc.userAnalysis.matchId, matchId),
-        eq(sc.userAnalysis.userId, userId),
-      ),
-    });
+    const dbRecord = await this.db.orm.public.UserAnalysis.where({
+      matchId,
+      userId,
+    }).first();
 
     return !!dbRecord;
   }
 
   async findByUsername(username: string) {
     this.logger.log("findByUsername called");
-    const result = await this.db
-      .select({
-        id: sc.users.id,
-        username: sc.users.username,
-      })
-      .from(sc.users)
-      .where(eq(sc.users.username, username))
-      .limit(1)
-      .execute();
+    const user = await this.db.orm.public.User.where({ username })
+      .select("id", "username")
+      .first();
 
-    if (!result || result.length === 0) return null;
-    return { userId: result[0].id, username: result[0].username };
+    if (!user) return null;
+    return { userId: user.id, username: user.username };
   }
 }

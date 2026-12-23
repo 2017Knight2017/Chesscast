@@ -5,8 +5,8 @@ The backend service is the central hub of the Chesscast platform. It handles aut
 ## 🛠️ Tech Stack
 
 - **Runtime:** Bun
-- **Framework:** NestJS 11 (TypeScript)
-- **Database ORM:** Drizzle ORM
+- **Framework:** NestJS 12 (TypeScript)
+- **Database ORM:** Prisma ORM 8 (contract-first, `src/prisma/contract.prisma`)
 - **Authentication:** Passport.js + JWT
 - **Real-time:** Socket.IO
 - **Queue:** BullMQ (via Redis)
@@ -23,9 +23,10 @@ backend/
 │   │   ├── auth.module.ts
 │   │   ├── jwt-auth.guard.ts
 │   │   └── jwt.strategy.ts
-│   ├── drizzle/                       # Database provider and migrations
-│   │   ├── drizzle.module.ts
-│   │   └── drizzle.provider.ts
+│   ├── prisma/                        # Prisma contract, generated contract.json/.d.ts, DB provider
+│   │   ├── contract.prisma
+│   │   ├── db.ts
+│   │   └── prisma.module.ts
 │   ├── matches/                       # Match lifecycle, WebSockets, and BullMQ tasks
 │   │   ├── utils/
 │   │   │   ├── archetype-generator.ts
@@ -56,12 +57,10 @@ backend/
 │   ├── app.controller.ts
 │   ├── app.module.ts                  # Root NestJS module
 │   ├── app.service.ts
-│   ├── main.ts                        # Application entry point
-│   └── schema.ts                      # Central Drizzle ORM schema definition
-├── drizzle.config.ts                  # Drizzle ORM configuration
-├── drizzle.config.migrate.ts          # Migration-specific config
-├── Dockerfile
-├── Dockerfile.studio                  # Drizzle Studio Docker image
+│   └── main.ts                        # Application entry point
+├── migrations/                        # Prisma migrations (committed)
+├── prisma.config.ts                   # Prisma configuration
+├── Dockerfile                         # bun compile -> standalone binary
 └── package.json
 ```
 
@@ -94,14 +93,14 @@ GEMINI_KEY=your-google-gemini-api-key
 ### Database Migrations
 
 ```bash
-# Generate a new migration (after schema changes)
-bun run generate
+# After editing src/prisma/contract.prisma: regenerate contract.json / contract.d.ts
+bun run contract:emit
 
-# Run pending migrations
+# Plan a new migration
+bun run migrate:plan -- --name add_something
+
+# Apply pending migrations
 bun run migrate
-
-# Open Drizzle Studio (database viewer on port 4983)
-bun run studio
 ```
 
 ### Development
@@ -196,7 +195,7 @@ The backend uses Socket.IO for real-time communication. Events follow a naming c
 
 ## 🗃️ Database Schema
 
-Key tables managed via Drizzle ORM:
+Key tables managed via Prisma ORM:
 
 | Table           | Purpose                                                   |
 | --------------- | --------------------------------------------------------- |
@@ -209,11 +208,14 @@ Key tables managed via Drizzle ORM:
 ## 🐳 Docker
 
 ```bash
-# Build the image
-docker build -t chesscast-backend .
+# Build the standalone-binary image (bun compile)
+docker build --target release -t chesscast-backend .
 
 # Run the container
 docker run -p 3000:3000 --env-file .env chesscast-backend
+
+# Build locally without Docker
+bun run build:bin     # -> bin/chesscast-api and bin/seed
 ```
 
 ## 📚 Additional Resources
@@ -221,4 +223,4 @@ docker run -p 3000:3000 --env-file .env chesscast-backend
 - [Root README](../README.md) — Project overview
 - [DOCUMENTATION.md](../DOCUMENTATION.md) — Comprehensive technical documentation
 - [NestJS Documentation](https://docs.nestjs.com/) — Official NestJS docs
-- [Drizzle ORM](https://orm.drizzle.team/) — Drizzle ORM documentation
+- [Prisma ORM](https://www.prisma.io/docs) — Prisma ORM documentation

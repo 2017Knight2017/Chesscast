@@ -100,7 +100,7 @@ docker compose up db redis -d
 ```bash
 cd backend
 bun install
-bun run migrate          # Run Drizzle migrations
+bun run migrate          # Apply Prisma migrations (prisma db migrate)
 bun run seed.ts          # Hydrate database with player's names
 bun run start:dev        # Start NestJS development server
 

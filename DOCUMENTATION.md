@@ -6,7 +6,7 @@
 3. [Backend API & WebSocket](#3-backend-api--websocket)
 4. [Go Worker & Algorithms](#4-go-worker--algorithms)
 5. [Frontend & State Management](#5-frontend--state-management)
-6. [Data Schema (Drizzle ORM)](#6-data-schema-drizzle-orm)
+6. [Data Schema (Prisma ORM)](#6-data-schema-prisma-orm)
 7. [Deployment and Configuration](#7-deployment-and-configuration)
 
 ---
@@ -20,12 +20,12 @@ The repository is organized into four main directories, separating concerns betw
 ├── backend/                # NestJS + Bun (API and WebSocket Gateway)
 │   ├── src/
 │   │   ├── auth/           # JWT Authentication logic
-│   │   ├── drizzle/        # Database provider and migrations
+│   │   ├── prisma/         # Prisma 8 contract (contract.prisma), generated contract.json/.d.ts, DB provider
 │   │   ├── matches/        # Match lifecycle, WebSockets, and BullMQ tasks
 │   │   ├── players/        # Player registry and archetype management
 │   │   ├── redis/          # Redis integration for transient state
-│   │   ├── user_analysis/  # Logic for saving and sharing move trees
-│   │   └── schema.ts       # Central Drizzle ORM schema definition
+│   │   └── user_analysis/  # Logic for saving and sharing move trees
+│   ├── migrations/         # Prisma migrations (committed)
 │   └── Dockerfile
 ├── frontend/               # Next.js 16 (React 19) Application
 │   ├── actions/            # Server Actions for form submissions and data mutations
@@ -165,7 +165,9 @@ interface MoveTreeNode {
 
 ---
 
-## 6. Data Schema (Drizzle ORM)
+## 6. Data Schema (Prisma ORM)
+
+The schema lives in `backend/src/prisma/contract.prisma`. `bun run contract:emit` regenerates `contract.json` and `contract.d.ts` (both committed, CI checks they are up to date). Schema changes: edit the contract, `bun run contract:emit`, `bun run migrate:plan -- --name <name>`, `bun run migrate`.
 
 ### 6.1 Entity-Relationship Model
 The schema is optimized for both transactional integrity and fast lookups for live matches.
@@ -187,7 +189,7 @@ The schema is optimized for both transactional integrity and fast lookups for li
 ### 7.1 Containerization
 The project is fully containerized using Docker.
 
-*   **Backend:** Uses the `oven/bun` image for high-performance JS execution.
+*   **Backend:** Compiled with `bun compile` into a single standalone binary (no `node_modules`, no Bun in the final image). A separate one-shot `migrate` container applies the Prisma migrations and seeds the players table.
 *   **Frontend:** Next.js application running in standalone mode.
 *   **Worker:** Multi-stage build starting from `golang:alpine` and finishing with a `debian:slim` image that includes the `stockfish` binary.
 *   **Nginx:** Acts as a reverse proxy, handling SSL termination (if configured) and routing `/api` and `/socket.io` traffic to the backend.

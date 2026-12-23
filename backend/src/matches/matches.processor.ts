@@ -2,10 +2,8 @@ import { Processor, WorkerHost, InjectQueue } from "@nestjs/bullmq";
 import { Job, Queue } from "bullmq";
 import { Inject, Logger, forwardRef } from "@nestjs/common";
 import { MatchesGateway } from "./matches.gateway";
-import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { DrizzleAsyncProvider } from "../drizzle/drizzle.provider";
-import * as sc from "../schema";
-import { eq } from "drizzle-orm";
+import { DB } from "../prisma/prisma.module";
+import type { Db } from "../prisma/db";
 import { LifecycleService } from "./lifecycle.service";
 import { EngineService } from "./engine.service";
 
@@ -16,7 +14,7 @@ export class MatchesProcessor extends WorkerHost {
     private readonly engineService: EngineService,
     @Inject(forwardRef(() => MatchesGateway))
     private readonly gateway: MatchesGateway,
-    @Inject(DrizzleAsyncProvider) private db: NodePgDatabase<typeof sc>,
+    @Inject(DB) private db: Db,
     @InjectQueue("timer") private timerQueue: Queue,
   ) {
     super();
@@ -31,13 +29,15 @@ export class MatchesProcessor extends WorkerHost {
     this.logger.log("process called");
     const { matchId, moveIndex } = job.data;
 
-    const [analysis] = await this.db
-      .select()
-      .from(sc.analysis)
-      .where(eq(sc.analysis.id, matchId))
-      .limit(1);
+    const analysis = await this.db.orm.public.Analysis.first({ id: matchId });
+    if (!analysis) {
+      this.logger.warn(
+        `Analysis ${matchId} no longer exists, dropping the job`,
+      );
+      return;
+    }
 
-    const currentMoveNotation = analysis.notation[moveIndex];
+    const currentMoveNotation = analysis.notation[moveIndex] as string;
 
     const { updatedMatch, nextDelay } = await this.engineService.processMove(
       matchId,

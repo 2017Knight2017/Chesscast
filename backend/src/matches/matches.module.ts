@@ -5,7 +5,6 @@ import { MatchesService } from "./matches.service";
 import { FollowService } from "./follow.service";
 import { MatchesProcessor } from "./matches.processor";
 import { MatchesGateway } from "./matches.gateway";
-import { DrizzleModule } from "src/drizzle/drizzle.module";
 import { PlayersModule } from "src/players/players.module";
 import { RedisModule } from "src/redis/redis.module";
 import { LifecycleService } from "./lifecycle.service";
@@ -14,7 +13,6 @@ import { ArchetypeService } from "./archetype.service";
 
 @Module({
   imports: [
-    DrizzleModule,
     PlayersModule,
     RedisModule,
     BullModule.registerQueue(
