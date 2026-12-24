@@ -92,7 +92,7 @@ export default async function DashboardPage({
         </section>
       </div>
     );
-  } catch (error) {
+  } catch {
     return (
       <div className="max-w-6xl mx-auto p-6 pt-20">
         <h1 className="text-2xl font-bold text-red-600">

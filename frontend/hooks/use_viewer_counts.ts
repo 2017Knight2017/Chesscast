@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSocket } from "@/context/socket_context";
 
 export interface ViewerStatus {
@@ -18,13 +18,21 @@ export const useViewerCounts = (matchIds: string[]) => {
   );
   const [guestCount, setGuestCount] = useState<Record<string, number>>({});
   const matchIdsKey = useMemo(() => JSON.stringify(matchIds), [matchIds]);
+  const matchIdsRef = useRef<string[]>([]);
   const socket = useSocket();
 
   useEffect(() => {
+    const parsedIds: string[] = JSON.parse(matchIdsKey);
+    matchIdsRef.current = parsedIds;
+
+    if (parsedIds.length === 0) return;
+
     const currentSocket = socket;
 
     const handleConnect = () => {
-      currentSocket.emit("subscribeToCounts", { matchIds });
+      currentSocket.emit("subscribeToCounts", {
+        matchIds: matchIdsRef.current,
+      });
     };
 
     const handleUpdate = ({
@@ -59,7 +67,7 @@ export const useViewerCounts = (matchIds: string[]) => {
     currentSocket.on("viewer_count_update", handleUpdate);
 
     return () => {
-      currentSocket.emit("unsubscribeFromCounts", { matchIds });
+      currentSocket.emit("unsubscribeFromCounts", { matchIds: parsedIds });
       currentSocket.off("connect", handleConnect);
       currentSocket.off("viewer_count_update", handleUpdate);
     };

@@ -15,7 +15,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const [socket] = useState(() =>
     io(process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3001", {
       transports: ["websocket"],
-      autoConnect: false, // подключаем в эффекте, а не при создании
+      autoConnect: false,
     }),
   );
 

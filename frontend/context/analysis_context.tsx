@@ -195,7 +195,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
         }
 
         let currentLevel = newTree[branchRootIndex];
-        let targetIdx = -1;
+        let targetIdx: number;
 
         for (let i = 0; i < parentPath.length; i++) {
           const idx = parentPath[i];

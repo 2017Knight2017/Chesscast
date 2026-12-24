@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Копируем только файлы с зависимостями
 COPY package.json ./
-RUN bun install
+RUN bun install --frozen-lockfile
 
 COPY . .
 

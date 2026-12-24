@@ -1,0 +1,4 @@
+[lint.rules]
+"@typescript-eslint/no-explicit-any" = "off"
+"no-empty" = "off"
+

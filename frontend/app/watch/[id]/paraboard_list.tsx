@@ -43,7 +43,7 @@ export function ParaboardList({
     };
 
     fetchFollowedMatches();
-  }, [matchId]);
+  }, [matchId, userId]);
 
   return (
     <div className="h-full flex flex-col p-4 border-l-4 border-oak bg-orange-50 shadow-inner overflow-hidden">

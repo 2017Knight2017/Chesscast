@@ -117,7 +117,7 @@ export const UserAnalysisBoard = forwardRef<
     }
 
     return chess;
-  }, [analysisTree, currentPath, selectedMoveIndex, boardHistory]);
+  }, [analysisTree, currentPath, selectedMoveIndex, boardHistory, isReadOnly]);
 
   const computedFen = computedChess.fen();
 
