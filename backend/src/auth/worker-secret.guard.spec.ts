@@ -1,3 +1,4 @@
+import { beforeEach, describe, expect, it } from "bun:test";
 import { ExecutionContext, UnauthorizedException } from "@nestjs/common";
 import { WorkerSecretGuard } from "./worker-secret.guard";
 
