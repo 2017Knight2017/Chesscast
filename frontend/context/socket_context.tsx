@@ -15,15 +15,14 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const [socket] = useState(() =>
     io(process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3001", {
       transports: ["websocket"],
-      autoConnect: true,
+      autoConnect: false, // подключаем в эффекте, а не при создании
     }),
   );
 
   useEffect(() => {
+    socket.connect();
     return () => {
-      if (socket) {
-        socket.disconnect();
-      }
+      socket.disconnect();
     };
   }, [socket]);
 

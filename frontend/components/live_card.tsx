@@ -66,7 +66,11 @@ export const LiveCard = ({
 				${isProcessing ? "opacity-80 cursor-not-allowed" : "hover:bg-[#1e1c18] cursor-pointer"}
 			`}
       >
-        <ChessPreview match={match} isEmbedded={true} />
+        <ChessPreview
+          match={match}
+          isEmbedded={true}
+          isProcessing={isProcessing}
+        />
         <div className="relative p-3">
           <h3
             className={`text-[13px] font-bold truncate transition-colors ${

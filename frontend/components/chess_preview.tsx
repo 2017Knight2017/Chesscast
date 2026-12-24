@@ -11,12 +11,15 @@ import { useProcessing } from "@/hooks/use_processing";
 export const ChessPreview = ({
   match,
   isEmbedded,
+  isProcessing: isProcessingProp,
 }: {
   match: Match;
   isEmbedded?: boolean;
+  isProcessing?: boolean;
 }) => {
   console.log("[chess_preview.tsx:ChessPreview]", { matchId: match.id });
-  const { isProcessing } = useProcessing(match);
+  const own = useProcessing(match, isProcessingProp === undefined);
+  const isProcessing = isProcessingProp ?? own.isProcessing;
   const { currentMoveData, isEnded } = useBroadcast(match.id);
   const finalIsEnded = isEnded || match.status === "finished";
   const { whiteTimeFormatted, blackTimeFormatted } = useChessClock(

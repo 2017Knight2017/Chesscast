@@ -4,14 +4,14 @@ import { Match } from "@/types/types";
 import { useEffect, useState } from "react";
 import { useSocket } from "@/context/socket_context";
 
-export function useProcessing(match: Match) {
+export function useProcessing(match: Match, enabled = true) {
   const [isProcessing, setIsProcessing] = useState<boolean>(
     match.status === "processing",
   );
   const socket = useSocket();
 
   useEffect(() => {
-    if (match.status === "waiting") return;
+    if (!enabled || match.status === "waiting") return;
 
     const handleConnect = () => {
       socket.emit("joinMatchProcessing", { matchId: match.id });
@@ -37,7 +37,7 @@ export function useProcessing(match: Match) {
       socket.off("connect", handleConnect);
       socket.off("no_more_processing", handleNoMoreProcessing);
     };
-  }, [match.id, match.status, socket]);
+  }, [match.id, match.status, socket, enabled]);
 
   return { isProcessing };
 }
