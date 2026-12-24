@@ -151,8 +151,12 @@
                 "cardinality": "1:1",
                 "nullable": true,
                 "on": {
-                  "localFields": ["id"],
-                  "targetFields": ["id"]
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
                 },
                 "to": {
                   "model": "Match",
@@ -228,8 +232,12 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": ["matchId"],
-                  "targetFields": ["id"]
+                  "localFields": [
+                    "matchId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
                 },
                 "to": {
                   "model": "Match",
@@ -240,8 +248,12 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": ["userId"],
-                  "targetFields": ["id"]
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
                 },
                 "to": {
                   "model": "User",
@@ -380,8 +392,12 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": ["id"],
-                  "targetFields": ["id"]
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
                 },
                 "to": {
                   "model": "Analysis",
@@ -392,8 +408,12 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": ["author"],
-                  "targetFields": ["username"]
+                  "localFields": [
+                    "author"
+                  ],
+                  "targetFields": [
+                    "username"
+                  ]
                 },
                 "to": {
                   "model": "User",
@@ -404,8 +424,12 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": ["blackPlayer"],
-                  "targetFields": ["name"]
+                  "localFields": [
+                    "blackPlayer"
+                  ],
+                  "targetFields": [
+                    "name"
+                  ]
                 },
                 "to": {
                   "model": "Player",
@@ -415,8 +439,12 @@
               "followedBroadcasts": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": ["id"],
-                  "targetFields": ["matchId"]
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "matchId"
+                  ]
                 },
                 "to": {
                   "model": "FollowedBroadcast",
@@ -426,8 +454,12 @@
               "plannedBroadcasts": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": ["id"],
-                  "targetFields": ["matchId"]
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "matchId"
+                  ]
                 },
                 "to": {
                   "model": "PlannedBroadcast",
@@ -437,8 +469,12 @@
               "userAnalyses": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": ["id"],
-                  "targetFields": ["matchId"]
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "matchId"
+                  ]
                 },
                 "to": {
                   "model": "UserAnalysis",
@@ -449,8 +485,12 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": ["whitePlayer"],
-                  "targetFields": ["name"]
+                  "localFields": [
+                    "whitePlayer"
+                  ],
+                  "targetFields": [
+                    "name"
+                  ]
                 },
                 "to": {
                   "model": "Player",
@@ -529,8 +569,12 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": ["matchId"],
-                  "targetFields": ["id"]
+                  "localFields": [
+                    "matchId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
                 },
                 "to": {
                   "model": "Match",
@@ -541,8 +585,12 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": ["userId"],
-                  "targetFields": ["id"]
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
                 },
                 "to": {
                   "model": "User",
@@ -594,8 +642,12 @@
               "blackMatches": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": ["name"],
-                  "targetFields": ["blackPlayer"]
+                  "localFields": [
+                    "name"
+                  ],
+                  "targetFields": [
+                    "blackPlayer"
+                  ]
                 },
                 "to": {
                   "model": "Match",
@@ -605,8 +657,12 @@
               "whiteMatches": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": ["name"],
-                  "targetFields": ["whitePlayer"]
+                  "localFields": [
+                    "name"
+                  ],
+                  "targetFields": [
+                    "whitePlayer"
+                  ]
                 },
                 "to": {
                   "model": "Match",
@@ -681,8 +737,12 @@
               "followedBroadcasts": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": ["id"],
-                  "targetFields": ["userId"]
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
                 },
                 "to": {
                   "model": "FollowedBroadcast",
@@ -692,8 +752,12 @@
               "matches": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": ["username"],
-                  "targetFields": ["author"]
+                  "localFields": [
+                    "username"
+                  ],
+                  "targetFields": [
+                    "author"
+                  ]
                 },
                 "to": {
                   "model": "Match",
@@ -703,8 +767,12 @@
               "plannedBroadcasts": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": ["id"],
-                  "targetFields": ["userId"]
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
                 },
                 "to": {
                   "model": "PlannedBroadcast",
@@ -714,8 +782,12 @@
               "userAnalyses": {
                 "cardinality": "1:N",
                 "on": {
-                  "localFields": ["id"],
-                  "targetFields": ["userId"]
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
                 },
                 "to": {
                   "model": "UserAnalysis",
@@ -791,8 +863,12 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": ["matchId"],
-                  "targetFields": ["id"]
+                  "localFields": [
+                    "matchId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
                 },
                 "to": {
                   "model": "Match",
@@ -803,8 +879,12 @@
                 "cardinality": "N:1",
                 "nullable": false,
                 "on": {
-                  "localFields": ["userId"],
-                  "targetFields": ["id"]
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
                 },
                 "to": {
                   "model": "User",
@@ -845,12 +925,21 @@
           "native_enum": {
             "outcome": {
               "kind": "postgres-enum",
-              "members": ["1/2-1/2", "1-0", "0-1"],
+              "members": [
+                "1/2-1/2",
+                "1-0",
+                "0-1"
+              ],
               "typeName": "outcome"
             },
             "status": {
               "kind": "postgres-enum",
-              "members": ["processing", "waiting", "in_progress", "finished"],
+              "members": [
+                "processing",
+                "waiting",
+                "in_progress",
+                "finished"
+              ],
               "typeName": "status"
             }
           },
@@ -995,7 +1084,9 @@
               "foreignKeys": [],
               "indexes": [],
               "primaryKey": {
-                "columns": ["id"],
+                "columns": [
+                  "id"
+                ],
                 "name": "analysis_pkey"
               },
               "uniques": []
@@ -1018,12 +1109,16 @@
                   "name": "followed_broadcasts_match_id_matches_id_fk",
                   "onDelete": "cascade",
                   "source": {
-                    "columns": ["match_id"],
+                    "columns": [
+                      "match_id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "followed_broadcasts"
                   },
                   "target": {
-                    "columns": ["id"],
+                    "columns": [
+                      "id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "matches"
                   }
@@ -1035,12 +1130,16 @@
                   "name": "followed_broadcasts_user_id_users_id_fk",
                   "onDelete": "cascade",
                   "source": {
-                    "columns": ["user_id"],
+                    "columns": [
+                      "user_id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "followed_broadcasts"
                   },
                   "target": {
-                    "columns": ["id"],
+                    "columns": [
+                      "id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "users"
                   }
@@ -1048,7 +1147,10 @@
               ],
               "indexes": [],
               "primaryKey": {
-                "columns": ["user_id", "match_id"],
+                "columns": [
+                  "user_id",
+                  "match_id"
+                ],
                 "name": "followed_broadcasts_user_id_match_id_pk"
               },
               "uniques": []
@@ -1185,12 +1287,16 @@
                   "name": "matches_author_users_username_fk",
                   "onDelete": "cascade",
                   "source": {
-                    "columns": ["author"],
+                    "columns": [
+                      "author"
+                    ],
                     "namespaceId": "public",
                     "tableName": "matches"
                   },
                   "target": {
-                    "columns": ["username"],
+                    "columns": [
+                      "username"
+                    ],
                     "namespaceId": "public",
                     "tableName": "users"
                   }
@@ -1199,12 +1305,16 @@
                   "name": "matches_black_player_players_name_fk",
                   "onDelete": "cascade",
                   "source": {
-                    "columns": ["black_player"],
+                    "columns": [
+                      "black_player"
+                    ],
                     "namespaceId": "public",
                     "tableName": "matches"
                   },
                   "target": {
-                    "columns": ["name"],
+                    "columns": [
+                      "name"
+                    ],
                     "namespaceId": "public",
                     "tableName": "players"
                   }
@@ -1216,12 +1326,16 @@
                   "name": "matches_id_analysis_id_fk",
                   "onDelete": "cascade",
                   "source": {
-                    "columns": ["id"],
+                    "columns": [
+                      "id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "matches"
                   },
                   "target": {
-                    "columns": ["id"],
+                    "columns": [
+                      "id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "analysis"
                   }
@@ -1230,12 +1344,16 @@
                   "name": "matches_white_player_players_name_fk",
                   "onDelete": "cascade",
                   "source": {
-                    "columns": ["white_player"],
+                    "columns": [
+                      "white_player"
+                    ],
                     "namespaceId": "public",
                     "tableName": "matches"
                   },
                   "target": {
-                    "columns": ["name"],
+                    "columns": [
+                      "name"
+                    ],
                     "namespaceId": "public",
                     "tableName": "players"
                   }
@@ -1243,18 +1361,24 @@
               ],
               "indexes": [
                 {
-                  "columns": ["scheduled_time"],
+                  "columns": [
+                    "scheduled_time"
+                  ],
                   "name": "scheduled_at_idx",
                   "unique": false
                 },
                 {
-                  "columns": ["status"],
+                  "columns": [
+                    "status"
+                  ],
                   "name": "status_idx",
                   "unique": false
                 }
               ],
               "primaryKey": {
-                "columns": ["id"],
+                "columns": [
+                  "id"
+                ],
                 "name": "matches_pkey"
               },
               "uniques": []
@@ -1277,12 +1401,16 @@
                   "name": "planned_broadcasts_match_id_matches_id_fk",
                   "onDelete": "cascade",
                   "source": {
-                    "columns": ["match_id"],
+                    "columns": [
+                      "match_id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "planned_broadcasts"
                   },
                   "target": {
-                    "columns": ["id"],
+                    "columns": [
+                      "id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "matches"
                   }
@@ -1294,12 +1422,16 @@
                   "name": "planned_broadcasts_user_id_users_id_fk",
                   "onDelete": "cascade",
                   "source": {
-                    "columns": ["user_id"],
+                    "columns": [
+                      "user_id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "planned_broadcasts"
                   },
                   "target": {
-                    "columns": ["id"],
+                    "columns": [
+                      "id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "users"
                   }
@@ -1307,7 +1439,10 @@
               ],
               "indexes": [],
               "primaryKey": {
-                "columns": ["user_id", "match_id"],
+                "columns": [
+                  "user_id",
+                  "match_id"
+                ],
                 "name": "planned_broadcasts_user_id_match_id_pk"
               },
               "uniques": []
@@ -1340,12 +1475,16 @@
               "foreignKeys": [],
               "indexes": [],
               "primaryKey": {
-                "columns": ["id"],
+                "columns": [
+                  "id"
+                ],
                 "name": "players_pkey"
               },
               "uniques": [
                 {
-                  "columns": ["name"],
+                  "columns": [
+                    "name"
+                  ],
                   "name": "players_name_unique"
                 }
               ]
@@ -1392,16 +1531,23 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "unique": ["match_id", "user_id"]
+                    "unique": [
+                      "match_id",
+                      "user_id"
+                    ]
                   },
                   "name": "user_analysis_match_id_matches_id_fk",
                   "source": {
-                    "columns": ["match_id"],
+                    "columns": [
+                      "match_id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "user_analysis"
                   },
                   "target": {
-                    "columns": ["id"],
+                    "columns": [
+                      "id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "matches"
                   }
@@ -1409,12 +1555,16 @@
                 {
                   "name": "user_analysis_user_id_users_id_fk",
                   "source": {
-                    "columns": ["user_id"],
+                    "columns": [
+                      "user_id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "user_analysis"
                   },
                   "target": {
-                    "columns": ["id"],
+                    "columns": [
+                      "id"
+                    ],
                     "namespaceId": "public",
                     "tableName": "users"
                   }
@@ -1422,12 +1572,17 @@
               ],
               "indexes": [],
               "primaryKey": {
-                "columns": ["id"],
+                "columns": [
+                  "id"
+                ],
                 "name": "user_analysis_pkey"
               },
               "uniques": [
                 {
-                  "columns": ["match_id", "user_id"],
+                  "columns": [
+                    "match_id",
+                    "user_id"
+                  ],
                   "name": "unique_user_match_analysis"
                 }
               ]
@@ -1480,16 +1635,22 @@
               "foreignKeys": [],
               "indexes": [],
               "primaryKey": {
-                "columns": ["id"],
+                "columns": [
+                  "id"
+                ],
                 "name": "users_pkey"
               },
               "uniques": [
                 {
-                  "columns": ["email"],
+                  "columns": [
+                    "email"
+                  ],
                   "name": "users_email_unique"
                 },
                 {
-                  "columns": ["username"],
+                  "columns": [
+                    "username"
+                  ],
                   "name": "users_username_unique"
                 }
               ]
@@ -1498,11 +1659,20 @@
           "valueSet": {
             "Outcome": {
               "kind": "valueSet",
-              "values": ["1/2-1/2", "1-0", "0-1"]
+              "values": [
+                "1/2-1/2",
+                "1-0",
+                "0-1"
+              ]
             },
             "Status": {
               "kind": "valueSet",
-              "values": ["processing", "waiting", "in_progress", "finished"]
+              "values": [
+                "processing",
+                "waiting",
+                "in_progress",
+                "finished"
+              ]
             }
           }
         },
