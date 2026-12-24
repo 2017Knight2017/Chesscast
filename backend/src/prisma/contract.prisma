@@ -2,7 +2,7 @@
 // Contract inferred from the live database schema. Edit as needed, then run `prisma contract emit`.
 
 capabilities {
-  +postgres17
+  +postgres18
   +postgresDriver
 }
 
@@ -33,7 +33,6 @@ namespace public {
     blackMatches   Match[]                             @relation(name: "matches_black_player_players_name_fk")
     whiteMatches   Match[]                             @relation(name: "matches_white_player_players_name_fk")
 
-    @@index([name], map: "name_idx")
     @@map("players")
   }
 

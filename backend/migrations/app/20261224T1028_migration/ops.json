@@ -1,0 +1,49 @@
+[
+  {
+    "id": "dropIndex.players.name_idx",
+    "label": "Drop index \"name_idx\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "name_idx",
+        "table": "players"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"name_idx\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"name_idx\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"name_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"name_idx\"",
+        "sql": "DROP INDEX \"public\".\"name_idx\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"name_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"name_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"name_idx\""
+        }
+      }
+    ]
+  }
+]

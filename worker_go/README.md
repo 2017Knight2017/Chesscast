@@ -4,7 +4,7 @@ The Go worker is a high-performance chess engine analysis and move simulation se
 
 ## 🛠️ Tech Stack
 
-- **Language:** Go 1.25
+- **Language:** Go 1.27
 - **Chess Engine:** Stockfish 16+ (UCI protocol)
 - **Chess Logic:** github.com/notnil/chess
 - **Queue Consumer:** BullMQ (via Redis)

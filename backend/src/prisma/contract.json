@@ -1338,13 +1338,7 @@
                 }
               },
               "foreignKeys": [],
-              "indexes": [
-                {
-                  "columns": ["name"],
-                  "name": "name_idx",
-                  "unique": false
-                }
-              ],
+              "indexes": [],
               "primaryKey": {
                 "columns": ["id"],
                 "name": "players_pkey"
@@ -1516,7 +1510,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "20cab8ccee226311fff1a3def64500979401099eeaab3612e96c660a303ad8a2"
+    "storageHash": "4a1673571429fba3ef2e1d5e37d29bad7857c9045ac005b3ee53403c189ed3b6"
   },
   "requiredCapabilities": [
     "conn.interactiveTransactions",
